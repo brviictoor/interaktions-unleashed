@@ -1,106 +1,105 @@
-<p align="center">
-<img src="https://cdn.discordapp.com/attachments/1082340413156892682/1387084709799923742/card.png?ex=687fa74d&is=687e55cd&hm=61c70b792f6c6799c2908336860425ba445944134e3d4faa1ac5759fc1e9f3ca&" width="256" height="256" alt="Loritta Credit Card Emoji">
-</p>
-
-<p align="center">
-
 <h1 align="center">📦 Discord InteraKTions Unleashed</h1>
 
 <p align="center">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL%20v3-blue.svg" alt="LICENSE badge"></a>
 </p>
 
-**A lib that makes life easier while creating Discord commands, with full support for Slash Commands and legacy message commands! Extracted from [LorittaBot](https://github.com/LorittaBot/Loritta).**
+**A Kotlin library for Discord bots built on [JDA](https://github.com/discord-jda/JDA), with slash commands and legacy message commands (`!ping`) sharing the same executor. Extracted from [LorittaBot](https://github.com/LorittaBot/Loritta).**
 
-A demonstration bot is available in the module `demo-bot`!
+The `test-bot` module is a working example of everything below.
 
 ## Installation
 
-### Gradle (Kotlin DSL)
+The library is not published to a Maven repository yet. Include it as a Gradle subproject or build it from source.
+
+JDA and jda-ktx come with the library, so you don't need to add them to your `build.gradle.kts`.
+
+## Usage
 
 ```kotlin
-repositories {
-    maven("https://repo.perfectdreams.net/")
-    maven("https://jitpack.io")
-}
+fun main() {
+    val token = System.getenv("DISCORD_TOKEN")
 
-dependencies {
-    implementation("me.hechfx:interaktions-unleashed:1.0.1")
+    val config = InteraKTionsConfig(
+        token = token,
+        prefix = "!",
+        registerGlobally = true,
+        guildsToBeRegistered = emptyList(),
+        languageManager = InteraKTionsConfig.LanguageManagerConfig(
+            defaultLanguageId = "en",
+            languagesPath = "/languages/"
+        )
+    )
+
+    val interaktions = InteraKTions(config, token)
+    interaktions.interactionsListener.manager.register(PingCommand())
+    interaktions.connect()
 }
 ```
 
-## 🚀 Usage
+Commands are synced with Discord on startup. A command that exists on Discord but isn't registered in the bot is deleted when someone uses it (`deleteUnknownCommands`).
 
-You don't even need to implement JDA in your `build.gradle.kts`!
-
-```kotlin
-class Bot(val token: String) {
-    val jda by lazy {
-        JDABuilder.createLight(token)
-            .setEnabledIntents(GatewayIntent.GUILD_MESSAGES, GatewayIntent.MESSAGE_CONTENT)
-            .build()
-    }
-
-    val commandManager = UnleashedCommandManager(jda) {
-        setMentionMessage {
-            content = "hello!"
-        }
-
-        expiredComponentMessage {
-            content = "expired component! please use the command again."
-        }
-
-        supportLocales(DiscordLocale.PORTUGUESE_BRAZILIAN, DiscordLocale.ENGLISH_US)
-
-        enableLocale("/locales")
-
-        forGuild(123L)
-    }
-
-    fun start() {
-        commandManager.register(PingCommand())
-
-        jda.awaitReady()
-    }
-}
-```
-
-### Command example
+### Commands
 
 ```kotlin
 class PingCommand : SlashCommandDeclarationWrapper {
-    override fun command() = slashCommand(
-        LocalizedString("ping", "commands.command.ping.name"),
-        LocalizedString("ping command description", "commands.command.ping.description")
-    ) {
+    override fun command() = slashCommand("ping", "Checks if the bot is alive", UUID.fromString("6f0d3a52-58a4-4c43-9e0b-1f0c6c2a8b11")) {
+        enableLegacyMessageSupport = true
+        alternativeLegacyLabels.add("pong")
         executor = PingExecutor()
     }
 
-    inner class PingExecutor : LorittaSlashCommandExecutor(), LorittaLegacyMessageCommandExecutor {
+    class PingExecutor : SlashCommandExecutor(), LegacyMessageCommandExecutor {
         override suspend fun execute(context: UnleashedContext, args: SlashCommandArguments) {
-            context.reply(false) {
-                content = "Pong!"
-            }
+            context.reply(false, "🏓 Pong!")
         }
 
-        override suspend fun convertToInteractionsArguments(
-            context: LegacyMessageCommandContext,
-            args: List<String>
-        ): Map<OptionReference<*>, Any?> {
-            return LorittaLegacyMessageCommandExecutor.NO_ARGS
-        }
+        override suspend fun convertToInteractionsArguments(context: LegacyMessageCommandContext, args: List<String>) =
+            LegacyMessageCommandExecutor.NO_ARGS
     }
 }
 ```
-For full awareness that you can do with this, you can look at the `demo-bot` module.
 
-## 🌐 Locale Support (translations)
+`/ping`, `!ping` and `!pong` all run `PingExecutor`. Options are declared in an `ApplicationCommandOptions` class, and `convertToInteractionsArguments` turns the message words into those options.
 
-You can load translations from JSON in your resources:
+Commands also accept `metadata(key, value)`, read later with `declaration.metadata[key]`.
 
-```json
-{
-  "commands.command.ping.name": "ping",
-  "commands.command.ping.description": "Replies with pong!"
+### Message modules
+
+Modules run on every message, ordered by `priority` (highest first), and can stop the processing:
+
+```kotlin
+class IgnoreModule : MessageModule {
+    override suspend fun onMessageReceived(context: MessageModuleContext) =
+        if (context.event.message.contentRaw == "!ignore") MessageModuleResult.STOP_PROCESSING
+        else MessageModuleResult.CONTINUE
 }
+
+interaktions.registerMessageModule(IgnoreModule())
 ```
+
+`onAfterCommands` runs after the command dispatch and tells whether a command ran.
+
+### Translations
+
+Each language is a folder inside `languagesPath` with a `language.yml` and any number of string files:
+
+```
+resources/languages/
+├── en/
+│   ├── language.yml    # name: English, formattingLanguageId: en
+│   └── strings.yml
+└── pt/
+    ├── language.yml    # name: Português, formattingLanguageId: pt-BR
+    └── strings.yml
+```
+
+Strings use ICU syntax (`"Pong! {ping}ms"`). Command names and descriptions accept a `StringI18nData` instead of a `String`, and are sent to Discord in every language.
+
+The i18nhelper Gradle plugin generates typed keys from these files, as configured in `test-bot/build.gradle.kts`.
+
+Slash commands answer in the user's Discord language. Message commands use the language of the user's last interaction, then the guild's language.
+
+## License
+
+[AGPL v3](LICENSE), the same as Loritta.

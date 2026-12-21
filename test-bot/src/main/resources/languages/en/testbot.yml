@@ -1,0 +1,26 @@
+commands:
+  ping:
+    label: ping
+    description: Checks if the bot is alive
+    response: "🏓 Pong! Gateway: {ping}ms"
+    button: Click me
+    buttonResponse: "Only you can click this button, {user}!"
+  echo:
+    label: echo
+    description: Repeats a text
+    usage: "Usage: `{command} <text>`"
+    textOption: The text to be repeated
+    normal:
+      label: normal
+      description: Repeats the text as it is
+    loud:
+      label: loud
+      description: Repeats the text in uppercase
+messages:
+  error: Something went wrong while executing this command!
+  expiredInteraction: This interaction has expired! Run the command again.
+  missingBotPermissions: "I don't have the permissions needed to do this: {permissions}"
+  unknownCommand: This command doesn't exist anymore!
+  subcommandRequired: "This command needs a subcommand: {subcommands}"
+  unknownMessageCommand: "Unknown command `{command}`."
+  didYouMean: "Unknown command `{command}`. Did you mean `{suggestion}`?"

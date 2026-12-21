@@ -1,0 +1,4 @@
+package net.perfectdreams.interaktions.commands
+
+@DslMarker
+annotation class InteraKTionsUnleashedDsl
