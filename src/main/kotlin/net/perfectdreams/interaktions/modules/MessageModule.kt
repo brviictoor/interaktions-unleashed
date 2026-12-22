@@ -11,32 +11,36 @@ import net.perfectdreams.interaktions.events.MessageEvent
  * Returning [MessageModuleResult.STOP_PROCESSING] skips the remaining modules of the same phase, and when returned
  * before the commands, it also skips the command dispatch and [onAfterCommands].
  */
-interface MessageModule {
-    val priority: Int
+public interface MessageModule {
+    public val priority: Int
         get() = 0
 
-    suspend fun onMessageReceived(context: MessageModuleContext): MessageModuleResult = MessageModuleResult.CONTINUE
+    public suspend fun onMessageReceived(context: MessageModuleContext): MessageModuleResult = MessageModuleResult.CONTINUE
 
     /**
      * Only called for messages sent in the last 15 minutes
      */
-    suspend fun onMessageEdited(context: MessageModuleContext): MessageModuleResult = MessageModuleResult.CONTINUE
+    public suspend fun onMessageEdited(context: MessageModuleContext): MessageModuleResult = MessageModuleResult.CONTINUE
 
     /**
      * Called after the command dispatch of received messages and of edited messages that were actually edited by the user
      *
      * @param commandDispatched if the message ran a command
      */
-    suspend fun onAfterCommands(context: MessageModuleContext, commandDispatched: Boolean): MessageModuleResult = MessageModuleResult.CONTINUE
+    public suspend fun onAfterCommands(context: MessageModuleContext, commandDispatched: Boolean): MessageModuleResult = MessageModuleResult.CONTINUE
 }
 
-enum class MessageModuleResult {
+public enum class MessageModuleResult {
     CONTINUE,
     STOP_PROCESSING
 }
 
-class MessageModuleContext(
-    val interaktions: InteraKTions,
-    val event: MessageEvent,
-    val i18nContext: I18nContext
+public class MessageModuleContext(
+    public val interaktions: InteraKTions,
+    public val event: MessageEvent,
+    public val i18nContext: I18nContext,
+    /**
+     * The command prefix of this message
+     */
+    public val prefix: String
 )

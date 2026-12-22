@@ -8,10 +8,10 @@ import net.perfectdreams.interaktions.commands.options.ImageReferenceOrAttachmen
 import net.perfectdreams.interaktions.commands.options.ImageReference
 import net.perfectdreams.interaktions.commands.options.ImageReferenceOrAttachment
 
-abstract class SlashCommandArgumentsSource {
-    abstract operator fun <T> get(argument: OptionReference<T>): T
+public abstract class SlashCommandArgumentsSource {
+    public abstract operator fun <T> get(argument: OptionReference<T>): T
 
-    class SlashCommandArgumentsEventSource(val event: SlashCommandInteractionEvent) : SlashCommandArgumentsSource() {
+    public class SlashCommandArgumentsEventSource(public val event: SlashCommandInteractionEvent) : SlashCommandArgumentsSource() {
         override fun <T> get(argument: OptionReference<T>): T {
             when (argument) {
                 is DiscordOptionReference -> {
@@ -48,7 +48,7 @@ abstract class SlashCommandArgumentsSource {
         }
     }
 
-    class SlashCommandArgumentsMapSource(val event: Map<OptionReference<*>, Any?>) : SlashCommandArgumentsSource() {
+    public class SlashCommandArgumentsMapSource(public val event: Map<OptionReference<*>, Any?>) : SlashCommandArgumentsSource() {
         override fun <T> get(argument: OptionReference<T>): T {
             when (argument) {
                 is DiscordOptionReference -> {

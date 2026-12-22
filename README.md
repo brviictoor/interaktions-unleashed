@@ -4,13 +4,26 @@
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL%20v3-blue.svg" alt="LICENSE badge"></a>
 </p>
 
-**A Kotlin library for Discord bots built on [JDA](https://github.com/discord-jda/JDA), with slash commands and legacy message commands (`!ping`) sharing the same executor. Extracted from [LorittaBot](https://github.com/LorittaBot/Loritta).**
+**A Kotlin library for Discord bots built on [JDA](https://github.com/discord-jda/JDA), with slash commands and legacy message commands (`!ping`) sharing the same executor. Made by [MrPowerGamerBR](https://github.com/MrPowerGamerBR).**
 
 The `test-bot` module is a working example of everything below.
 
 ## Installation
 
-The library is not published to a Maven repository yet. Include it as a Gradle subproject or build it from source.
+The library is published on the PerfectDreams repository. Add it to your bot's `build.gradle.kts`:
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven("https://repo.perfectdreams.net")
+}
+
+dependencies {
+    implementation("me.hechfx:interaktions-unleashed:2.0.0-SNAPSHOT")
+}
+```
+
+Requires JDK 21 or newer. To try unreleased changes, run `./gradlew publishToMavenLocal` in a clone of this repository and add `mavenLocal()` to your repositories.
 
 JDA and jda-ktx come with the library, so you don't need to add them to your `build.gradle.kts`.
 
@@ -18,26 +31,107 @@ JDA and jda-ktx come with the library, so you don't need to add them to your `bu
 
 ```kotlin
 fun main() {
-    val token = System.getenv("DISCORD_TOKEN")
+    val interaktions = InteraKTions {
+        token = System.getenv("DISCORD_TOKEN")
 
-    val config = InteraKTionsConfig(
-        token = token,
-        prefix = "!",
-        registerGlobally = true,
-        guildsToBeRegistered = emptyList(),
-        languageManager = InteraKTionsConfig.LanguageManagerConfig(
-            defaultLanguageId = "en",
-            languagesPath = "/languages/"
-        )
-    )
+        commands {
+            guildIds = setOf(123456789012345678) // empty registers the commands globally
+        }
 
-    val interaktions = InteraKTions(config, token)
-    interaktions.interactionsListener.manager.register(PingCommand())
+        messageCommands {
+            prefix = "!"
+        }
+    }
+
+    interaktions.register(PingCommand())
     interaktions.connect()
 }
 ```
 
-Commands are synced with Discord on startup. A command that exists on Discord but isn't registered in the bot is deleted when someone uses it (`deleteUnknownCommands`).
+The settings can also come from a HOCON file, see [HOCON configuration](#hocon-configuration).
+
+Commands are synced with Discord on startup. A command that exists on Discord but isn't registered in the bot is deleted when someone uses it (`commands { deleteUnknownCommands = false }` turns this off).
+
+### Configuration
+
+| Block | Settings |
+|---|---|
+| `languages { }` | `defaultLanguageId` (`"en"`), `path` (`"/languages/"`) |
+| `commands { }` | `guildIds`, `deleteUnknownCommands` |
+| `messageCommands { }` | `enabled`, `prefix`, `prefix { event -> }` for per guild prefixes, `language { event -> }` |
+| `messages { }` | `error`, `expiredInteraction`, `missingBotPermissions`, `unknownCommand`, `subcommandRequired`, `wrongUser` |
+| `jda { }` | Changes to the `JDABuilder` used by `connect()`, such as intents and cache flags |
+
+Message commands need the privileged Message Content intent, enabled on the Discord Developer Portal.
+
+### HOCON configuration
+
+If you'd rather keep the settings in a file, `InteraKTionsConfig.fromHocon` reads them from HOCON:
+
+```kotlin
+val interaktions = InteraKTions(InteraKTionsConfig.fromHocon(File("interaktions.conf")))
+interaktions.register(PingCommand())
+interaktions.connect()
+```
+
+Every key is optional. This file lists all of them with their defaults:
+
+```hocon
+# interaktions.conf
+
+# Reads the DISCORD_TOKEN environment variable, if it exists
+token = ${?DISCORD_TOKEN}
+
+languages {
+    default-language-id = "en"
+    path = "/languages/"
+}
+
+commands {
+    # Empty registers the commands globally
+    guild-ids = []
+    delete-unknown-commands = true
+}
+
+message-commands {
+    enabled = true
+    prefix = "!"
+}
+
+messages {
+    error = "Something went wrong while executing this command!"
+    expired-interaction = "This interaction has expired! Run the command again."
+    missing-bot-permissions = "I don't have the permissions needed to do this: {permissions}"
+    unknown-command = "This command doesn't exist anymore!"
+    subcommand-required = "This command needs a subcommand: {subcommands}"
+    wrong-user = "Only {user} can use this!"
+}
+```
+
+Messages from HOCON are the same in every language; to translate them, set them in code with the `messages { }` block. The `prefix { }`, `language { }` and `jda { }` blocks only exist in code, and can be combined with a HOCON file:
+
+```kotlin
+val config = InteraKTionsConfig.fromHocon(File("interaktions.conf")).apply {
+    messageCommands {
+        prefix { event -> prefixes[event.guild?.idLong] ?: "!" }
+    }
+}
+```
+
+### Using your own JDA or ShardManager
+
+Skip `connect()` and add the listeners yourself:
+
+```kotlin
+val interaktions = InteraKTions { messageCommands { prefix = "!" } }
+interaktions.register(PingCommand())
+
+DefaultShardManagerBuilder.createLight(token, interaktions.requiredIntents)
+    .addEventListeners(*interaktions.eventListeners.toTypedArray())
+    .build()
+```
+
+Each shard syncs the commands of its own guilds.
 
 ### Commands
 
@@ -62,7 +156,7 @@ class PingCommand : SlashCommandDeclarationWrapper {
 
 `/ping`, `!ping` and `!pong` all run `PingExecutor`. Options are declared in an `ApplicationCommandOptions` class, and `convertToInteractionsArguments` turns the message words into those options.
 
-Commands also accept `metadata(key, value)`, read later with `declaration.metadata[key]`.
+Commands also accept `metadata(key, value)`. Inside an executor, read it with `context.commandMetadata[key]`. `interaktions.slashCommands` lists every registered command, which is enough for a help command.
 
 ### Message modules
 
@@ -75,14 +169,14 @@ class IgnoreModule : MessageModule {
         else MessageModuleResult.CONTINUE
 }
 
-interaktions.registerMessageModule(IgnoreModule())
+interaktions.registerModule(IgnoreModule())
 ```
 
-`onAfterCommands` runs after the command dispatch and tells whether a command ran.
+`onAfterCommands` runs after the command dispatch and tells whether a command ran. `context.prefix` holds the prefix of the message.
 
 ### Translations
 
-Each language is a folder inside `languagesPath` with a `language.yml` and any number of string files:
+Each language is a folder inside `languages { path }` with a `language.yml` and any number of string files:
 
 ```
 resources/languages/
@@ -94,6 +188,8 @@ resources/languages/
     └── strings.yml
 ```
 
+A language folder named after the language (`es`) serves every Discord locale of that language (`es-ES`, `es-419`). A folder named after the full locale (`es-419`) takes precedence.
+
 Strings use ICU syntax (`"Pong! {ping}ms"`). Command names and descriptions accept a `StringI18nData` instead of a `String`, and are sent to Discord in every language.
 
 The i18nhelper Gradle plugin generates typed keys from these files, as configured in `test-bot/build.gradle.kts`.
@@ -102,4 +198,4 @@ Slash commands answer in the user's Discord language. Message commands use the l
 
 ## License
 
-[AGPL v3](LICENSE), the same as Loritta.
+[AGPL v3](LICENSE).

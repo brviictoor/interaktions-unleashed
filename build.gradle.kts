@@ -1,9 +1,14 @@
 plugins {
     `java-library`
+    `maven-publish`
     kotlin("jvm") version "2.3.10"
     kotlin("plugin.serialization") version "2.3.10"
-    id("net.perfectdreams.i18nhelper.plugin") version "0.0.8"
+    // Only used by test-bot to generate its translation keys
+    id("net.perfectdreams.i18nhelper.plugin") version "0.0.8" apply false
 }
+
+group = "me.hechfx"
+version = "2.0.0-SNAPSHOT"
 
 repositories {
     mavenCentral()
@@ -18,14 +23,60 @@ dependencies {
     implementation("org.yaml:snakeyaml:2.7")
     implementation("com.charleskorn.kaml:kaml:0.104.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-hocon:1.10.0")
     implementation("com.ibm.icu:icu4j:78.1")
-    implementation("com.github.kevinsawicki:http-request:6.0")
-    implementation("com.google.guava:guava:33.8.0-jre")
     implementation("com.github.ben-manes.caffeine:caffeine:3.3.1")
-    implementation("org.apache.commons:commons-lang3:3.22.0")
-    implementation("commons-codec:commons-codec:1.23.0")
-    implementation("commons-io:commons-io:2.22.0")
-    implementation("org.apache.commons:commons-text:1.15.0")
-    implementation("org.apache.commons:commons-collections4:4.4")
-    implementation("ch.qos.logback:logback-classic:1.6.10")
+
+    testImplementation(kotlin("test"))
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+java {
+    withSourcesJar()
+    // Bytecode for Java 21, the minimum of harmonylogging, whatever JDK runs the build
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+kotlin {
+    explicitApi()
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+    }
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("maven") {
+            artifactId = "interaktions-unleashed"
+            from(components["java"])
+
+            pom {
+                name.set("InteraKTions Unleashed")
+                description.set("Slash commands and legacy message commands for JDA bots, made by MrPowerGamerBR")
+                url.set("https://github.com/brviictoor/interaktions-unleashed")
+                licenses {
+                    license {
+                        name.set("GNU Affero General Public License v3.0")
+                        url.set("https://www.gnu.org/licenses/agpl-3.0.html")
+                    }
+                }
+            }
+        }
+    }
+
+    repositories {
+        maven {
+            name = "PerfectDreams"
+            url = uri("https://repo.perfectdreams.net/")
+            credentials {
+                username = System.getenv("PERFECTDREAMS_USERNAME") ?: ""
+                password = System.getenv("PERFECTDREAMS_PASSWORD") ?: ""
+            }
+        }
+    }
 }

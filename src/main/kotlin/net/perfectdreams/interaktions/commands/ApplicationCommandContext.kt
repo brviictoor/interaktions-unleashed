@@ -9,10 +9,12 @@ import net.perfectdreams.interaktions.UnleashedMentions
 /**
  * Context of the executed command
  */
-class ApplicationCommandContext(
+public class ApplicationCommandContext(
     interaktions: InteraKTions,
     i18nContext: I18nContext,
-    val event: GenericCommandInteractionEvent
+    public val event: GenericCommandInteractionEvent,
+    override val rootDeclaration: ExecutableApplicationCommandDeclaration,
+    override val commandDeclaration: ExecutableApplicationCommandDeclaration
 ) : InteractionContext(
     interaktions,
     i18nContext,
@@ -23,4 +25,4 @@ class ApplicationCommandContext(
         event.options.flatMap { it.mentions.roles }
     ),
     event
-)
+), CommandContext

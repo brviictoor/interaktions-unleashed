@@ -12,49 +12,49 @@ import net.dv8tion.jda.api.utils.messages.MessageCreateData
 import net.perfectdreams.i18nhelper.core.I18nContext
 import net.perfectdreams.interaktions.exceptions.CommandException
 
-abstract class UnleashedContext(
-    val interaktions: InteraKTions,
-    val i18nContext: I18nContext,
-    val discordGuildLocale: DiscordLocale?,
-    val discordUserLocale: DiscordLocale,
-    val jda: JDA,
-    val mentions: UnleashedMentions,
-    val user: User,
-    val memberOrNull: Member?,
-    val guildOrNull: Guild?,
-    val channelOrNull: MessageChannel?,
-    val discordInteractionOrNull: Interaction? = null
+public abstract class UnleashedContext(
+    public val interaktions: InteraKTions,
+    public val i18nContext: I18nContext,
+    public val discordGuildLocale: DiscordLocale?,
+    public val discordUserLocale: DiscordLocale,
+    public val jda: JDA,
+    public val mentions: UnleashedMentions,
+    public val user: User,
+    public val memberOrNull: Member?,
+    public val guildOrNull: Guild?,
+    public val channelOrNull: MessageChannel?,
+    public val discordInteractionOrNull: Interaction? = null
 ) {
-    var alwaysEphemeral = false
+    public var alwaysEphemeral: Boolean = false
 
-    val guildId
+    public val guildId: Long?
         get() = guildOrNull?.idLong
 
-    val guild: Guild
+    public val guild: Guild
         get() = guildOrNull ?: error("This interaction was not sent in a guild!")
 
-    val member: Member
+    public val member: Member
         get() = memberOrNull ?: error("This interaction was not sent in a guild!")
 
-    val channel: MessageChannel
+    public val channel: MessageChannel
         get() = channelOrNull ?: error("This interaction was not sent in a message channel!")
 
-    val discordInteraction: Interaction
+    public val discordInteraction: Interaction
         get() = discordInteractionOrNull ?: error("This is not executed by an interaction!")
 
-    var wasInitiallyDeferredEphemerally: Boolean? = null
+    public var wasInitiallyDeferredEphemerally: Boolean? = null
 
-    abstract suspend fun deferChannelMessage(ephemeral: Boolean): UnleashedHook
+    public abstract suspend fun deferChannelMessage(ephemeral: Boolean): UnleashedHook
 
-    suspend fun reply(ephemeral: Boolean, content: String) = reply(ephemeral) {
+    public suspend fun reply(ephemeral: Boolean, content: String): InteractionMessage = reply(ephemeral) {
         this.content = content
     }
 
-    abstract suspend fun reply(ephemeral: Boolean, builder: suspend InlineMessage<MessageCreateData>.() -> Unit = {}): InteractionMessage
+    public abstract suspend fun reply(ephemeral: Boolean, builder: suspend InlineMessage<MessageCreateData>.() -> Unit = {}): InteractionMessage
 
-    abstract suspend fun reply(ephemeral: Boolean, builder: MessageCreateData): InteractionMessage
+    public abstract suspend fun reply(ephemeral: Boolean, builder: MessageCreateData): InteractionMessage
 
-    suspend fun chunkedReply(ephemeral: Boolean, builder: suspend ChunkedMessageBuilder.() -> Unit = {}) {
+    public suspend fun chunkedReply(ephemeral: Boolean, builder: suspend ChunkedMessageBuilder.() -> Unit = {}) {
         // Chunked replies are replies that are chunked into multiple messages, depending on the length of the content
         val createdMessage = ChunkedMessageBuilder().apply {
             builder()
@@ -96,7 +96,7 @@ abstract class UnleashedContext(
      * @see fail
      * @see CommandException
      */
-    fun fail(ephemeral: Boolean, builder: InlineMessage<*>.() -> Unit = {}): Nothing = throw CommandException(ephemeral) {
+    public fun fail(ephemeral: Boolean, builder: InlineMessage<*>.() -> Unit = {}): Nothing = throw CommandException(ephemeral) {
         builder()
     }
 }

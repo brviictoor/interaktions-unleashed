@@ -2,7 +2,6 @@ package net.perfectdreams.interaktions.listeners
 
 import dev.minn.jda.ktx.coroutines.await
 import dev.minn.jda.ktx.interactions.commands.updateCommands
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent
 import net.dv8tion.jda.api.events.interaction.command.CommandAutoCompleteInteractionEvent
@@ -31,7 +30,7 @@ import net.perfectdreams.interaktions.UnleashedContext
 import net.perfectdreams.interaktions.commands.ApplicationCommandContext
 import net.perfectdreams.interaktions.commands.SlashCommandArguments
 import net.perfectdreams.interaktions.commands.SlashCommandArgumentsSource
-import net.perfectdreams.interaktions.commands.UnleashedCommandManager
+import java.util.concurrent.atomic.AtomicBoolean
 import net.perfectdreams.interaktions.commands.autocomplete.AutocompleteContext
 import net.perfectdreams.interaktions.commands.autocomplete.AutocompleteExecutor
 import net.perfectdreams.interaktions.commands.options.LongDiscordOptionReference
@@ -44,37 +43,32 @@ import net.perfectdreams.interaktions.modals.ModalContext
 import net.perfectdreams.interaktions.styled
 import net.perfectdreams.interaktions.utils.I18nContextUtils
 
-class InteractionsListener(private val interaktions: InteraKTions) : ListenerAdapter() {
+internal class InteractionsListener(private val interaktions: InteraKTions) : ListenerAdapter() {
     companion object {
         private val logger by HarmonyLoggerFactory.logger {}
     }
 
-    val manager = UnleashedCommandManager(interaktions, interaktions.languageManager)
-    private var hasAlreadyUpdatedTheCommands = false
+    private val manager get() = interaktions.commandManager
+    private val messages get() = interaktions.config.messages
+    private val guildIds get() = interaktions.config.commands.guildIds
+    private val registersGlobally get() = guildIds.isEmpty()
 
-    var errorMessage: (i18nContext: I18nContext) -> String = { "Something went wrong while executing this interaction!" }
-    var expiredInteractionMessage: (i18nContext: I18nContext) -> String = { "This interaction has expired! Run the command again." }
-    var missingBotPermissionsMessage: (i18nContext: I18nContext, permissions: String) -> String = { _, permissions -> "I don't have the permissions needed to do this: $permissions" }
-    var unknownCommandMessage: (i18nContext: I18nContext) -> String = { "This command doesn't exist anymore!" }
-
-    /**
-     * Cleans up commands registered on Discord that the bot doesn't know when someone uses them, such as leftovers of older versions of the bot
-     *
-     * In a scope the bot registers to, the commands are synced again. In any other scope, the unknown command is deleted.
-     */
-    var deleteUnknownCommands = true
+    // Global commands are shared by every shard, so they are synced only once
+    private val hasSyncedGlobalCommands = AtomicBoolean(false)
 
     override fun onReady(event: ReadyEvent) {
-        if (hasAlreadyUpdatedTheCommands)
-            return
-        hasAlreadyUpdatedTheCommands = true
-
-        GlobalScope.launch {
-            if (interaktions.config.registerGlobally) {
-                syncGlobalCommands(event.jda)
-            } else {
-                event.jda.guilds.filter { it.idLong in interaktions.config.guildsToBeRegistered }
-                    .forEach { syncGuildCommands(it) }
+        interaktions.scope.launch {
+            try {
+                if (registersGlobally) {
+                    if (hasSyncedGlobalCommands.compareAndSet(false, true))
+                        syncGlobalCommands(event.jda)
+                } else {
+                    // Each shard only sees its own guilds
+                    event.jda.guilds.filter { it.idLong in guildIds }
+                        .forEach { syncGuildCommands(it) }
+                }
+            } catch (e: Exception) {
+                logger.warn(e) { "Something went wrong while syncing the application commands!" }
             }
         }
     }
@@ -103,7 +97,7 @@ class InteractionsListener(private val interaktions: InteraKTions) : ListenerAda
             val executor = slashDeclaration.executor ?: error("Missing executor on $slashDeclaration!")
 
             val i18nContext = getI18nContext(event.userLocale)
-            val context = ApplicationCommandContext(interaktions, i18nContext, event)
+            val context = ApplicationCommandContext(interaktions, i18nContext, event, slashSearchResult.rootDeclaration, slashDeclaration)
 
             try {
                 val guild = event.guild
@@ -114,7 +108,7 @@ class InteractionsListener(private val interaktions: InteraKTions) : ListenerAda
                     if (missingPermissions.isNotEmpty()) {
                         val required = missingPermissions.joinToString(", ") { "`${it.getName()}`" }
                         context.reply(true) {
-                            styled(missingBotPermissionsMessage(i18nContext, required), "❌")
+                            styled(messages.missingBotPermissions(i18nContext, required), "❌")
                         }
                         return@launchMessageJob
                     }
@@ -139,7 +133,7 @@ class InteractionsListener(private val interaktions: InteraKTions) : ListenerAda
             val executor = declaration.executor ?: error("Missing executor on $declaration!")
 
             val i18nContext = getI18nContext(event.userLocale)
-            val context = ApplicationCommandContext(interaktions, i18nContext, event)
+            val context = ApplicationCommandContext(interaktions, i18nContext, event, declaration, declaration)
 
             try {
                 executor.execute(context, event.target)
@@ -158,7 +152,7 @@ class InteractionsListener(private val interaktions: InteraKTions) : ListenerAda
             val executor = declaration.executor ?: error("Missing executor on $declaration!")
 
             val i18nContext = getI18nContext(event.userLocale)
-            val context = ApplicationCommandContext(interaktions, i18nContext, event)
+            val context = ApplicationCommandContext(interaktions, i18nContext, event, declaration, declaration)
 
             try {
                 executor.execute(context, event.target)
@@ -324,20 +318,20 @@ class InteractionsListener(private val interaktions: InteraKTions) : ListenerAda
         logger.warn { "Received unknown command \"${event.fullCommandName}\" (${event.commandId}, guild command: ${event.isGuildCommand})" }
 
         try {
-            event.reply(unknownCommandMessage(getI18nContext(event.userLocale)))
+            event.reply(messages.unknownCommand(getI18nContext(event.userLocale)))
                 .setEphemeral(true)
                 .await()
         } catch (e: Exception) {
             logger.warn(e) { "Something went wrong while replying to unknown command ${event.fullCommandName}!" }
         }
 
-        if (!deleteUnknownCommands)
+        if (!interaktions.config.commands.deleteUnknownCommands)
             return
 
         try {
             val guild = event.guild?.takeUnless { it.isDetached }
-            val managesGlobalCommands = interaktions.config.registerGlobally
-            val managesGuildCommands = guild != null && !managesGlobalCommands && guild.idLong in interaktions.config.guildsToBeRegistered
+            val managesGlobalCommands = registersGlobally
+            val managesGuildCommands = guild != null && guild.idLong in guildIds
 
             when {
                 // The command lives in a scope the bot registers to, so the whole scope is synced again
@@ -346,7 +340,7 @@ class InteractionsListener(private val interaktions: InteraKTions) : ListenerAda
                     logger.info { "Synced global commands after the unknown command \"${event.fullCommandName}\"" }
                 }
                 event.isGuildCommand && managesGuildCommands -> {
-                    syncGuildCommands(guild!!)
+                    syncGuildCommands(guild)
                     logger.info { "Synced commands of guild ${guild.idLong} after the unknown command \"${event.fullCommandName}\"" }
                 }
                 // Leftover in a scope the bot doesn't register to, the ID only matches the command in its own scope
@@ -366,7 +360,7 @@ class InteractionsListener(private val interaktions: InteraKTions) : ListenerAda
 
     private suspend fun sendExpiredMessage(context: UnleashedContext, i18nContext: I18nContext) {
         context.reply(true) {
-            styled(expiredInteractionMessage(i18nContext), "⏰")
+            styled(messages.expiredInteraction(i18nContext), "⏰")
         }
     }
 
@@ -377,7 +371,7 @@ class InteractionsListener(private val interaktions: InteraKTions) : ListenerAda
 
         try {
             context.reply(context.wasInitiallyDeferredEphemerally == null || context.wasInitiallyDeferredEphemerally == true) {
-                styled(errorMessage(i18nContext), "❌")
+                styled(messages.error(i18nContext), "❌")
             }
         } catch (e: Exception) {
             logger.warn(e) { "Something went wrong while sending the error message to the user!" }

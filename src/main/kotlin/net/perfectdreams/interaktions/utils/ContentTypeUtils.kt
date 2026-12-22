@@ -1,6 +1,6 @@
 package net.perfectdreams.interaktions.utils
 
-object ContentTypeUtils {
+internal object ContentTypeUtils {
     val COMMON_IMAGE_CONTENT_TYPES = listOf(
         "image/gif",
         "image/jpeg",

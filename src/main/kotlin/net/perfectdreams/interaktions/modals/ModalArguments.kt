@@ -4,8 +4,8 @@ import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent
 import net.perfectdreams.interaktions.modals.options.DiscordModalOptionReference
 import net.perfectdreams.interaktions.modals.options.ModalOptionReference
 
-class ModalArguments(private val event: ModalInteractionEvent) {
-    operator fun <T> get(argument: ModalOptionReference<T>): T {
+public class ModalArguments(private val event: ModalInteractionEvent) {
+    public operator fun <T> get(argument: ModalOptionReference<T>): T {
         return when (argument) {
             is DiscordModalOptionReference -> {
                 val option = event.getValue(argument.name)

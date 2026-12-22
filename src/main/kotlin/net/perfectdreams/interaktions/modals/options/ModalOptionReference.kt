@@ -6,26 +6,26 @@ import net.dv8tion.jda.api.components.textinput.TextInputStyle
 import net.dv8tion.jda.api.interactions.modals.ModalMapping
 import java.util.UUID
 
-sealed class ModalOptionReference<T>
+public sealed class ModalOptionReference<T>
 
-sealed class DiscordModalOptionReference<T>(
-    val label: String,
-    val required: Boolean
+public sealed class DiscordModalOptionReference<T>(
+    public val label: String,
+    public val required: Boolean
 ) : ModalOptionReference<T>() {
-    val name = UUID.randomUUID().toString()
+    public val name: String = UUID.randomUUID().toString()
 
-    abstract fun get(option: ModalMapping): T
+    public abstract fun get(option: ModalMapping): T
 
-    abstract fun toJDA(): Label
+    public abstract fun toJDA(): Label
 }
 
-class StringDiscordModalOptionReference<T>(
+public class StringDiscordModalOptionReference<T>(
     label: String,
-    val style: TextInputStyle,
-    val value: String?,
+    public val style: TextInputStyle,
+    public val value: String?,
     required: Boolean,
-    val placeholder: String?,
-    val range: IntRange?
+    public val placeholder: String?,
+    public val range: IntRange?
 ) : DiscordModalOptionReference<T>(label, required) {
     override fun get(option: ModalMapping): T {
         val value = option.asString
@@ -55,7 +55,7 @@ class StringDiscordModalOptionReference<T>(
 }
 
 // ===[ BUILDERS ]===
-fun modalString(label: String, style: TextInputStyle, value: String? = null, placeholder: String? = null, range: IntRange? = null) = StringDiscordModalOptionReference<String>(
+public fun modalString(label: String, style: TextInputStyle, value: String? = null, placeholder: String? = null, range: IntRange? = null): StringDiscordModalOptionReference<String> = StringDiscordModalOptionReference<String>(
     label,
     style,
     value,
@@ -64,7 +64,7 @@ fun modalString(label: String, style: TextInputStyle, value: String? = null, pla
     range
 )
 
-fun optionalModalString(label: String, style: TextInputStyle, value: String? = null, placeholder: String? = null, range: IntRange? = null) = StringDiscordModalOptionReference<String?>(
+public fun optionalModalString(label: String, style: TextInputStyle, value: String? = null, placeholder: String? = null, range: IntRange? = null): StringDiscordModalOptionReference<String?> = StringDiscordModalOptionReference<String?>(
     label,
     style,
     value,

@@ -11,10 +11,10 @@ import net.perfectdreams.interaktions.UnleashedMentions
 /**
  * Context of the executed command
  */
-class ModalContext(
+public class ModalContext(
     interaktions: InteraKTions,
     i18nContext: I18nContext,
-    val event: ModalInteraction
+    public val event: ModalInteraction
 ) : InteractionContext(interaktions,i18nContext, UnleashedMentions(emptyList(), emptyList(), emptyList(), emptyList()), event) {
-    suspend fun deferEdit() = UnleashedHook.InteractionHook(event.deferEdit().await())
+    public suspend fun deferEdit(): UnleashedHook.InteractionHook = UnleashedHook.InteractionHook(event.deferEdit().await())
 }

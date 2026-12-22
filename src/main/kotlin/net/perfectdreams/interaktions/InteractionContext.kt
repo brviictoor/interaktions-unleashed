@@ -9,7 +9,7 @@ import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder
 import java.util.EnumSet
 import net.dv8tion.jda.api.entities.Message
 
-abstract class InteractionContext(
+public abstract class InteractionContext(
     interaktions: InteraKTions,
     i18nContext: I18nContext,
     mentions: UnleashedMentions,

@@ -15,33 +15,35 @@ import dev.minn.jda.ktx.coroutines.await
 import net.perfectdreams.interaktions.utils.ContentTypeUtils
 import net.dv8tion.jda.api.entities.Message
 
-sealed class OptionReference<T>(
-    val name: String
+public sealed class OptionReference<T>(
+    public val name: String
 )
 
-sealed class DiscordOptionReference<T>(
+public sealed class DiscordOptionReference<T>(
     name: String,
-    val description: LocalizableText,
-    val required: Boolean
+    public val description: LocalizableText,
+    public val required: Boolean
 ) : OptionReference<T>(name) {
-    constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
-    constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
+    protected constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
+    protected constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
     
-    abstract fun get(option: OptionMapping): T
+    public abstract fun get(option: OptionMapping): T
 }
 
-class StringDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean, val range: IntRange?) : DiscordOptionReference<T>(name, description, required) {
-    constructor(name: String, description: String, required: Boolean, range: IntRange?) : this(name, description.plain(), required, range)
-    constructor(name: String, description: StringI18nData, required: Boolean, range: IntRange?) : this(name, description.localized(), required, range)
+public class StringDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean, public val range: IntRange?) : DiscordOptionReference<T>(name, description, required) {
+    public constructor(name: String, description: String, required: Boolean, range: IntRange?) : this(name, description.plain(), required, range)
+    public constructor(name: String, description: StringI18nData, required: Boolean, range: IntRange?) : this(name, description.localized(), required, range)
     
-    val choices = mutableListOf<Choice>()
-    var autocompleteExecutor: AutocompleteExecutor<T>? = null
+    public val choices: MutableList<Choice> = mutableListOf<Choice>()
+    public var autocompleteExecutor: AutocompleteExecutor<T>? = null
 
-    fun choice(name: String, value: String) = choice(name.plain(), value)
-    fun choice(name: StringI18nData, value: String) = choice(name.localized(), value)
-    fun choice(name: LocalizableText, value: String) = choices.add(Choice.LocalizedChoice(name, value))
+    public fun choice(name: String, value: String): Unit = choice(name.plain(), value)
+    public fun choice(name: StringI18nData, value: String): Unit = choice(name.localized(), value)
+    public fun choice(name: LocalizableText, value: String) {
+        choices.add(Choice.LocalizedChoice(name, value))
+    }
 
-    fun autocomplete(executor: AutocompleteExecutor<T>) {
+    public fun autocomplete(executor: AutocompleteExecutor<T>) {
         this.autocompleteExecutor = executor
     }
 
@@ -49,35 +51,35 @@ class StringDiscordOptionReference<T>(name: String, description: LocalizableText
         return option.asString as T
     }
 
-    sealed class Choice {
-        class LocalizedChoice(
-            val name: LocalizableText,
-            val value: String
+    public sealed class Choice {
+        public class LocalizedChoice(
+            public val name: LocalizableText,
+            public val value: String
         ) : Choice()
     }
 }
 
-class BooleanDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean) : DiscordOptionReference<T>(name, description, required) {
-    constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
-    constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
+public class BooleanDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean) : DiscordOptionReference<T>(name, description, required) {
+    public constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
+    public constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
     
     override fun get(option: OptionMapping): T {
         return option.asBoolean as T
     }
 }
 
-class LongDiscordOptionReference<T>(
+public class LongDiscordOptionReference<T>(
     name: String,
     description: LocalizableText,
     required: Boolean,
-    val requiredRange: LongRange?
+    public val requiredRange: LongRange?
 ) : DiscordOptionReference<T>(name, description, required) {
-    constructor(name: String, description: String, required: Boolean, requiredRange: LongRange?) : this(name, description.plain(), required, requiredRange)
-    constructor(name: String, description: StringI18nData, required: Boolean, requiredRange: LongRange?) : this(name, description.localized(), required, requiredRange)
+    public constructor(name: String, description: String, required: Boolean, requiredRange: LongRange?) : this(name, description.plain(), required, requiredRange)
+    public constructor(name: String, description: StringI18nData, required: Boolean, requiredRange: LongRange?) : this(name, description.localized(), required, requiredRange)
     
-    var autocompleteExecutor: AutocompleteExecutor<T>? = null
+    public var autocompleteExecutor: AutocompleteExecutor<T>? = null
 
-    fun autocomplete(executor: AutocompleteExecutor<T>) {
+    public fun autocomplete(executor: AutocompleteExecutor<T>) {
         this.autocompleteExecutor = executor
     }
 
@@ -86,18 +88,18 @@ class LongDiscordOptionReference<T>(
     }
 }
 
-class NumberDiscordOptionReference<T>(
+public class NumberDiscordOptionReference<T>(
     name: String,
     description: LocalizableText,
     required: Boolean,
-    val requiredRange: ClosedFloatingPointRange<Double>?
+    public val requiredRange: ClosedFloatingPointRange<Double>?
 ) : DiscordOptionReference<T>(name, description, required) {
-    constructor(name: String, description: String, required: Boolean, requiredRange: ClosedFloatingPointRange<Double>?) : this(name, description.plain(), required, requiredRange)
-    constructor(name: String, description: StringI18nData, required: Boolean, requiredRange: ClosedFloatingPointRange<Double>?) : this(name, description.localized(), required, requiredRange)
+    public constructor(name: String, description: String, required: Boolean, requiredRange: ClosedFloatingPointRange<Double>?) : this(name, description.plain(), required, requiredRange)
+    public constructor(name: String, description: StringI18nData, required: Boolean, requiredRange: ClosedFloatingPointRange<Double>?) : this(name, description.localized(), required, requiredRange)
     
-    var autocompleteExecutor: AutocompleteExecutor<T>? = null
+    public var autocompleteExecutor: AutocompleteExecutor<T>? = null
 
-    fun autocomplete(executor: AutocompleteExecutor<T>) {
+    public fun autocomplete(executor: AutocompleteExecutor<T>) {
         this.autocompleteExecutor = executor
     }
 
@@ -106,23 +108,23 @@ class NumberDiscordOptionReference<T>(
     }
 }
 
-class ChannelDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean) : DiscordOptionReference<T>(name, description, required) {
-    constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
-    constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
+public class ChannelDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean) : DiscordOptionReference<T>(name, description, required) {
+    public constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
+    public constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
     
     override fun get(option: OptionMapping): T = option.asChannel as T
 }
 
-class RoleDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean) : DiscordOptionReference<T>(name, description, required) {
-    constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
-    constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
+public class RoleDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean) : DiscordOptionReference<T>(name, description, required) {
+    public constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
+    public constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
     
     override fun get(option: OptionMapping): T = option.asRole as T
 }
 
-class UserDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean) : DiscordOptionReference<T>(name, description, required) {
-    constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
-    constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
+public class UserDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean) : DiscordOptionReference<T>(name, description, required) {
+    public constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
+    public constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
     
     override fun get(option: OptionMapping): T {
         val user = option.asUser
@@ -135,24 +137,24 @@ class UserDiscordOptionReference<T>(name: String, description: LocalizableText, 
     }
 }
 
-data class UserAndMember(
+public data class UserAndMember(
     val user: User,
     val member: Member?
 )
 
-class AttachmentDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean) : DiscordOptionReference<T>(name, description, required) {
-    constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
-    constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
+public class AttachmentDiscordOptionReference<T>(name: String, description: LocalizableText, required: Boolean) : DiscordOptionReference<T>(name, description, required) {
+    public constructor(name: String, description: String, required: Boolean) : this(name, description.plain(), required)
+    public constructor(name: String, description: StringI18nData, required: Boolean) : this(name, description.localized(), required)
     
     override fun get(option: OptionMapping): T {
         return option.asAttachment as T
     }
 }
 
-class ImageReferenceDiscordOptionReference<T>(name: String) : OptionReference<T>(name)
+public class ImageReferenceDiscordOptionReference<T>(name: String) : OptionReference<T>(name)
 
-class ImageReference(val dataValue: String) {
-    companion object {
+public class ImageReference(public val dataValue: String) {
+    public companion object {
         /**
          * Gets an image URL from the [context] and [dataValue]
          *
@@ -161,7 +163,7 @@ class ImageReference(val dataValue: String) {
          * @param searchHistory if the channel history should be searched to find other images
          * @return an image URL string, of null if nothing was found
          */
-        suspend fun getImageUrl(
+        public suspend fun getImageUrl(
             context: UnleashedContext,
             dataValue: String?,
             searchHistory: Boolean
@@ -238,17 +240,17 @@ class ImageReference(val dataValue: String) {
         }
     }
 
-    suspend fun get(context: UnleashedContext, searchHistory: Boolean = true): String? =
+    public suspend fun get(context: UnleashedContext, searchHistory: Boolean = true): String? =
         getImageUrl(context, dataValue, searchHistory)
 }
 
-class ImageReferenceOrAttachmentDiscordOptionReference<T>(name: String) : OptionReference<T>(name)
+public class ImageReferenceOrAttachmentDiscordOptionReference<T>(name: String) : OptionReference<T>(name)
 
-class ImageReferenceOrAttachment(
-    val dataValue: String?,
-    val attachment: Message.Attachment?,
+public class ImageReferenceOrAttachment(
+    public val dataValue: String?,
+    public val attachment: Message.Attachment?,
 ) {
-    suspend fun get(context: UnleashedContext, searchHistory: Boolean = true): String? {
+    public suspend fun get(context: UnleashedContext, searchHistory: Boolean = true): String? {
         // Attachments take priority
         if (attachment != null) {
             val contentType = attachment.contentType

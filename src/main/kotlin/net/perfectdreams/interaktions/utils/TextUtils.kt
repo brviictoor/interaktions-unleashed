@@ -7,7 +7,7 @@ import net.dv8tion.jda.api.entities.MessageEmbed
 import net.dv8tion.jda.api.EmbedBuilder
 import java.util.regex.Pattern
 
-object TextUtils {
+internal object TextUtils {
     // https://stackoverflow.com/a/60010299/7271796
     private val camelRegex = "(?<=[a-zA-Z])[A-Z]".toRegex()
     private val snakeRegex = "_[a-zA-Z]".toRegex()

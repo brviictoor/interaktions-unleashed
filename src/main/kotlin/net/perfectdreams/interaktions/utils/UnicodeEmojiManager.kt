@@ -5,7 +5,7 @@ import net.perfectdreams.interaktions.InteraKTions
 /**
  * Parses Unicode's emoji list https://unicode.org/Public/emoji/14.0/
  */
-class UnicodeEmojiManager {
+internal class UnicodeEmojiManager {
     val codePoints: MutableSet<List<Int>> = mutableSetOf()
 
     val regex by lazy {

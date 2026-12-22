@@ -1,15 +1,15 @@
 package net.perfectdreams.interaktions.commands
 
-interface ApplicationCommandDeclarationWrapper
+public interface ApplicationCommandDeclarationWrapper
 
-interface SlashCommandDeclarationWrapper {
-    fun command(): SlashCommandDeclarationBuilder
+public interface SlashCommandDeclarationWrapper {
+    public fun command(): SlashCommandDeclarationBuilder
 }
 
-interface UserCommandDeclarationWrapper : ApplicationCommandDeclarationWrapper {
-    fun command(): UserCommandDeclarationBuilder
+public interface UserCommandDeclarationWrapper : ApplicationCommandDeclarationWrapper {
+    public fun command(): UserCommandDeclarationBuilder
 }
 
-interface MessageCommandDeclarationWrapper : ApplicationCommandDeclarationWrapper {
-    fun command(): MessageCommandDeclarationBuilder
+public interface MessageCommandDeclarationWrapper : ApplicationCommandDeclarationWrapper {
+    public fun command(): MessageCommandDeclarationBuilder
 }

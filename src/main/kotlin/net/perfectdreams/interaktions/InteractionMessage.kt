@@ -10,17 +10,17 @@ import dev.minn.jda.ktx.messages.MessageEdit
 /**
  * An interaction message that supports initial interaction message (which does NOT have the message data) and follow-up messages (which DO have the message data)
  */
-interface InteractionMessage {
+public interface InteractionMessage {
     /**
      * Retrieves the original interaction message.
      *
      * **Does not work with ephemeral messages!**
      */
-    suspend fun retrieveOriginal(): Message
+    public suspend fun retrieveOriginal(): Message
 
-    suspend fun editMessage(builder: suspend InlineMessage<MessageEditData>.() -> (Unit)): Message
+    public suspend fun editMessage(builder: suspend InlineMessage<MessageEditData>.() -> (Unit)): Message
 
-    class InitialInteractionMessage(val hook: InteractionHook) : InteractionMessage {
+    public class InitialInteractionMessage(public val hook: InteractionHook) : InteractionMessage {
         override suspend fun retrieveOriginal(): Message = hook.retrieveOriginal().await()
 
         override suspend fun editMessage(builder: suspend InlineMessage<MessageEditData>.() -> Unit): Message = hook.editOriginal(
@@ -30,8 +30,8 @@ interface InteractionMessage {
         ).await()
     }
 
-    class FollowUpInteractionMessage(val message: Message) : InteractionMessage {
-        override suspend fun retrieveOriginal() = message
+    public class FollowUpInteractionMessage(public val message: Message) : InteractionMessage {
+        override suspend fun retrieveOriginal(): Message = message
 
         override suspend fun editMessage(builder: suspend InlineMessage<MessageEditData>.() -> Unit): Message = message.editMessage(
             MessageEdit {

@@ -12,13 +12,13 @@ import java.util.UUID
  *
  * Buttons that are [ButtonStyle.LINK] will have [DO_NOT_USE_THIS_LINK_URL] set as the URL
  */
-object UnleashedButton {
+public object UnleashedButton {
     // Just a dummy component ID, this SHOULD HOPEFULLY be replaced by a proper ID down the road when used with InteractivityManager
     private const val DO_NOT_USE_THIS_COMPONENT_ID = "DO_NOT_USE_THIS"
     // Just a dummy component url, this SHOULD HOPEFULLY be replaced by a proper URL down the road
     private const val DO_NOT_USE_THIS_LINK_URL = "https://loritta.website/?you-forgot-to-use-withUrl-on-the-unleashed-button"
 
-    fun of(
+    public fun of(
         style: ButtonStyle,
         label: String? = null,
         emoji: Emoji? = null

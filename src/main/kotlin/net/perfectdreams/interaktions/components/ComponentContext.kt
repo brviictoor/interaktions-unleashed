@@ -30,42 +30,42 @@ import net.perfectdreams.interaktions.InteractivityManager
 /**
  * Context of the executed command
  */
-class ComponentContext(
+public class ComponentContext(
     interaktions: InteraKTions,
     i18nContext: I18nContext,
-    val event: ComponentInteraction
+    public val event: ComponentInteraction
 ) : InteractionContext(interaktions, i18nContext, UnleashedMentions(emptyList(), emptyList(), emptyList(), emptyList()), event) {
-    suspend fun deferEdit(): InteractionHook = event.deferEdit().await()
+    public suspend fun deferEdit(): InteractionHook = event.deferEdit().await()
 
-    suspend fun deferEditAsync(): CompletableFuture<InteractionHook> = event.deferEdit().submit()
-
-    /**
-     * Edits the message that invoked the action
-     */
-    suspend inline fun editMessage(isReplace: Boolean = false, action: InlineMessage<*>.() -> (Unit)) = editMessage(isReplace, MessageEdit { action() })
+    public suspend fun deferEditAsync(): CompletableFuture<InteractionHook> = event.deferEdit().submit()
 
     /**
      * Edits the message that invoked the action
      */
-    suspend inline fun editMessage(isReplace: Boolean = false, messageEditData: MessageEditData): UnleashedHook {
+    public suspend inline fun editMessage(isReplace: Boolean = false, action: InlineMessage<*>.() -> (Unit)): UnleashedHook = editMessage(isReplace, MessageEdit { action() })
+
+    /**
+     * Edits the message that invoked the action
+     */
+    public suspend inline fun editMessage(isReplace: Boolean = false, messageEditData: MessageEditData): UnleashedHook {
         return UnleashedHook.InteractionHook(event.editMessage(messageEditData).apply { this.isReplace = isReplace }.await())
     }
 
     /**
      * Defers the edit with [deferEdit] and edits the message with the result of the [action]
      */
-    suspend inline fun deferAndEditOriginal(action: InlineMessage<*>.() -> (Unit)) = deferAndEditOriginal(MessageEdit { action() })
+    public suspend inline fun deferAndEditOriginal(action: InlineMessage<*>.() -> (Unit)): Message = deferAndEditOriginal(MessageEdit { action() })
 
     /**
      * Defers the edit with [deferEdit] and edits the message with the result of the [action]
      */
-    suspend inline fun deferAndEditOriginal(messageEditData: MessageEditData): Message {
+    public suspend inline fun deferAndEditOriginal(messageEditData: MessageEditData): Message {
         val hook = deferEdit()
 
         return hook.editOriginal(messageEditData).await()
     }
 
-    suspend fun updateMessageSetLoadingState(
+    public suspend fun updateMessageSetLoadingState(
         updateMessageContent: Boolean = !event.message.isUsingComponentsV2,
         disableComponents: Boolean = true,
         loadingEmoji: Emoji = Emoji.fromUnicode("⏳"),
@@ -112,14 +112,14 @@ class ComponentContext(
      *
      * The edit is "async" because the job is submitted instead of awaited, useful if you want to edit the message while doing other work in parallel
      */
-    inline fun editMessageAsync(action: InlineMessage<*>.() -> (Unit)) = editMessageAsync(MessageEdit { action() })
+    public inline fun editMessageAsync(action: InlineMessage<*>.() -> (Unit)): CompletableFuture<InteractionHook> = editMessageAsync(MessageEdit { action() })
 
     /**
      * Edits the message in an async manner
      *
      * The edit is "async" because the job is submitted instead of awaited, useful if you want to edit the message while doing other work in parallel
      */
-    fun editMessageAsync(messageEditData: MessageEditData): CompletableFuture<InteractionHook> {
+    public fun editMessageAsync(messageEditData: MessageEditData): CompletableFuture<InteractionHook> {
         return event.editMessage(messageEditData).submit()
     }
 
@@ -130,7 +130,7 @@ class ComponentContext(
      *
      * Useful if you are making a "one shot" component
      */
-    fun invalidateComponentCallback() {
+    public fun invalidateComponentCallback() {
         val componentId = UnleashedComponentId(event.componentId)
 
         val manager = interaktions.interactivityManager
@@ -146,7 +146,7 @@ class ComponentContext(
         }
     }
 
-    suspend fun sendModal(
+    public suspend fun sendModal(
         title: String,
         components: List<ModalTopLevelComponent>,
         callback: suspend (ModalContext, ModalArguments) -> (Unit)

@@ -24,7 +24,7 @@ class HelpCommand : SlashCommandDeclarationWrapper {
 
     class HelpExecutor : SlashCommandExecutor(), LegacyMessageCommandExecutor {
         override suspend fun execute(context: UnleashedContext, args: SlashCommandArguments) {
-            val commands = context.interaktions.interactionsListener.manager.slashCommands
+            val commands = context.interaktions.slashCommands
                 .filter { it.metadata[TestBotMetadata.HIDDEN] != true }
                 .groupBy { it.metadata[TestBotMetadata.CATEGORY] ?: "Other" }
                 .toSortedMap()

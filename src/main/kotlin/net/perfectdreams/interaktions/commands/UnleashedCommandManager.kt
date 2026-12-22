@@ -31,7 +31,7 @@ import net.perfectdreams.interaktions.commands.options.StringDiscordOptionRefere
 import net.perfectdreams.interaktions.commands.options.UserDiscordOptionReference
 import net.perfectdreams.interaktions.locale.api.LocalizableText
 
-class UnleashedCommandManager(
+internal class UnleashedCommandManager(
     val interaktions: InteraKTions,
     val languageManager: LanguageManager
 ) {
@@ -62,10 +62,11 @@ class UnleashedCommandManager(
     
     fun register(declaration: SlashCommandDeclarationWrapper) {
         // The base command dictates if legacy message support is enabled or not
-        val builtDeclaration = declaration.command().build(declaration.command().enableLegacyMessageSupport)
+        val builder = declaration.command()
+        val builtDeclaration = builder.build(builder.enableLegacyMessageSupport)
 
         if (builtDeclaration.enableLegacyMessageSupport) {
-            // Validate if all executors inherit LorittaLegacyMessageCommandExecutor
+            // Validate if all executors implement LegacyMessageCommandExecutor
             val executors = mutableListOf<Any>()
             if (builtDeclaration.executor != null)
                 executors += builtDeclaration.executor
@@ -90,7 +91,7 @@ class UnleashedCommandManager(
 
             for (executor in executors) {
                 if (executor !is LegacyMessageCommandExecutor)
-                    error("${executor::class.simpleName} does not inherit LorittaLegacyMessageCommandExecutor, but enable legacy message support is enabled!")
+                    error("${executor::class.simpleName} does not implement LegacyMessageCommandExecutor, but legacy message support is enabled!")
             }
         }
 
@@ -299,14 +300,11 @@ class UnleashedCommandManager(
     /**
      * For each loop on every [I18nContext] that has a valid [DiscordLocale]
      *
-     * @see [I18nContextUtils.convertLanguageIdToJDALocale]
+     * @see [I18nContextUtils.getSupportedDiscordLocales]
      */
     private fun forEachI18nContextWithValidLocale(action: (DiscordLocale, I18nContext) -> (Unit)) {
-        for ((languageId, i18nContext) in languageManager.languageContexts) {
-            val discordLocale = I18nContextUtils.convertLanguageIdToJDALocale(languageId)
-            if (discordLocale != null)
-                action.invoke(discordLocale, i18nContext)
-        }
+        for ((discordLocale, i18nContext) in I18nContextUtils.getSupportedDiscordLocales(languageManager))
+            action.invoke(discordLocale, i18nContext)
     }
 
     private fun Map<Locale, String>.mapKeysToJDALocales() = this.mapKeys {

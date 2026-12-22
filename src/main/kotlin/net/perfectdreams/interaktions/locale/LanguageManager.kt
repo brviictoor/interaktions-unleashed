@@ -18,25 +18,27 @@ import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.exists
 import kotlinx.serialization.decodeFromString
 
-class LanguageManager(
-    val clazz: KClass<*>,
-    val defaultLanguageId: String,
+public class LanguageManager(
+    public val clazz: KClass<*>,
+    public val defaultLanguageId: String,
     languagesPath: String
 ) {
-    companion object {
-        val logger by HarmonyLoggerFactory.logger {}
+    public companion object {
+        private val logger by HarmonyLoggerFactory.logger {}
         private val snakeYaml = Yaml()
         private val serializationYaml = com.charleskorn.kaml.Yaml()
     }
 
-    val languagesPath = "/${languagesPath.removePrefix("/").removeSuffix("/")}/"
-    var languageContexts = mapOf<String, I18nContext>()
-    var languages = mapOf<String, Language>()
+    public val languagesPath: String = "/${languagesPath.removePrefix("/").removeSuffix("/")}/"
+    public var languageContexts: Map<String, I18nContext> = mapOf<String, I18nContext>()
+        private set
+    public var languages: Map<String, Language> = mapOf<String, Language>()
+        private set
 
-    val defaultLanguage: Language
+    public val defaultLanguage: Language
         get() = getLanguageById(defaultLanguageId)
 
-    val defaultI18nContext: I18nContext
+    public val defaultI18nContext: I18nContext
         get() = getI18nContextById(defaultLanguageId)
 
     /**
@@ -46,7 +48,7 @@ class LanguageManager(
      * @return           the language, if the language doesn't exist, the default language will be loaded
      * @see              Language
      */
-    fun getLanguageById(languageId: String): Language {
+    public fun getLanguageById(languageId: String): Language {
         return getLanguageOrNullById(languageId) ?: languages[defaultLanguageId]!!
     }
 
@@ -57,7 +59,7 @@ class LanguageManager(
      * @return           the language
      * @see              Language
      */
-    fun getLanguageOrNullById(languageId: String): Language? {
+    public fun getLanguageOrNullById(languageId: String): Language? {
         return languages[languageId]
     }
 
@@ -68,7 +70,7 @@ class LanguageManager(
      * @return           the context, if the language doesn't exist, the context of the default language will be loaded
      * @see              I18nContext
      */
-    fun getI18nContextById(languageId: String): I18nContext {
+    public fun getI18nContextById(languageId: String): I18nContext {
         return getI18nContextOrNullById(languageId) ?: languageContexts[defaultLanguageId]!!
     }
 
@@ -79,25 +81,9 @@ class LanguageManager(
      * @return           the context
      * @see              I18nContext
      */
-    fun getI18nContextOrNullById(languageId: String): I18nContext? {
+    public fun getI18nContextOrNullById(languageId: String): I18nContext? {
         return languageContexts[languageId]
     }
-
-    /**
-     * Gets the I18nContext by its legacy (Loritta Legacy's "BaseLocale") locale ID.
-     *
-     * @param localeId the legacy's locale ID
-     * @return         the context, if the language doesn't exist, the context of the default language will be loaded
-     * @see            I18nContext
-     */
-    fun getI18nContextByLegacyLocaleId(localeId: String) = getI18nContextById(
-        // Patches and workarounds!!!
-        when (localeId) {
-            "default" -> "pt"
-            "en-us" -> "en"
-            else -> defaultLanguageId
-        }
-    )
 
     /**
      * Gets the ID of an I18nContext, if the ID doesn't exist, the default context ID ([defaultLanguageId]) will be used
@@ -106,15 +92,15 @@ class LanguageManager(
      * @return           the ID, if the language doesn't exist, the ID of the default language will be loaded
      * @see              I18nContext
      */
-    fun getIdByI18nContext(i18nContext: I18nContext): String {
+    public fun getIdByI18nContext(i18nContext: I18nContext): String {
         return getIdByI18nContextOrNull(i18nContext) ?: defaultLanguageId
     }
 
-    fun getIdByI18nContextOrNull(i18nContext: I18nContext): String? {
+    public fun getIdByI18nContextOrNull(i18nContext: I18nContext): String? {
         return languageContexts.entries.firstOrNull { it.value == i18nContext }?.key
     }
 
-    fun loadLanguage(id: String, loadedLanguages: Map<String, Language>): Language? {
+    internal fun loadLanguage(id: String, loadedLanguages: Map<String, Language>): Language? {
         val path = clazz.getPathFromResources("$languagesPath$id/language.yml")
         require(path?.exists() == true) { "Missing \"language.yml\" for language $id!" }
 
@@ -136,7 +122,7 @@ class LanguageManager(
      *
      * @see Language
      */
-    fun loadLanguage(id: String, languageInfo: LanguageInfo, inheritsFromLanguage: Language?): Language {
+    internal fun loadLanguage(id: String, languageInfo: LanguageInfo, inheritsFromLanguage: Language?): Language {
         val strings = (inheritsFromLanguage?.textBundle?.strings?.toMutableMap() ?: mutableMapOf())
         val lists = (inheritsFromLanguage?.textBundle?.lists?.toMutableMap() ?: mutableMapOf())
         val textBundle = TextBundle(
@@ -234,7 +220,7 @@ class LanguageManager(
      *
      * @see BaseLocale
      */
-    fun loadLanguages() {
+    internal fun loadLanguages() {
         val notLoadedYetLanguages = Files.list(
             clazz.getPathFromResources(languagesPath) ?: error("Language folder $languagesPath is not present in the application resources folder!")
         ).filter {
@@ -263,7 +249,7 @@ class LanguageManager(
         this.languages = languages
     }
 
-    fun loadI18nContexts() {
+    internal fun loadI18nContexts() {
         val i18nContexts = mutableMapOf<String, I18nContext>()
 
         for ((id, language) in languages) {
@@ -276,7 +262,7 @@ class LanguageManager(
         this.languageContexts = i18nContexts
     }
 
-    fun loadLanguagesAndContexts() {
+    public fun loadLanguagesAndContexts() {
         loadLanguages()
         loadI18nContexts()
     }

@@ -5,9 +5,9 @@ import net.perfectdreams.interaktions.commands.options.OptionReference
 /**
  * Provides support for legacy message commands in an interactions framework by manually mapping the arguments into Slash Commands arguments
  */
-interface LegacyMessageCommandExecutor {
-    companion object {
-        val NO_ARGS = emptyMap<OptionReference<*>, Any>()
+public interface LegacyMessageCommandExecutor {
+    public companion object {
+        public val NO_ARGS: Map<OptionReference<*>, Any> = emptyMap<OptionReference<*>, Any>()
     }
 
     /**
@@ -15,5 +15,5 @@ interface LegacyMessageCommandExecutor {
      *
      * If the result is null, the command execution will be halted!
      */
-    suspend fun convertToInteractionsArguments(context: LegacyMessageCommandContext, args: List<String>): Map<OptionReference<*>, Any?>?
+    public suspend fun convertToInteractionsArguments(context: LegacyMessageCommandContext, args: List<String>): Map<OptionReference<*>, Any?>?
 }

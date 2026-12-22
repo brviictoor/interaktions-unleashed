@@ -6,18 +6,18 @@ import net.dv8tion.jda.api.entities.channel.ChannelType
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel
 
-class MessageEvent(
-    val author: User,
-    val member: Member?,
-    val message: Message,
-    val messageId: String,
-    val guild: Guild?,
-    val channel: MessageChannel,
-    val textChannel: TextChannel?
+public class MessageEvent(
+    public val author: User,
+    public val member: Member?,
+    public val message: Message,
+    public val messageId: String,
+    public val guild: Guild?,
+    public val channel: MessageChannel,
+    public val textChannel: TextChannel?
 ) {
-	val jda: JDA get() = author.jda
+	public val jda: JDA get() = author.jda
 
-	fun isFromType(type: ChannelType): Boolean {
+	public fun isFromType(type: ChannelType): Boolean {
 		return this.channel.type == type
 	}
 }

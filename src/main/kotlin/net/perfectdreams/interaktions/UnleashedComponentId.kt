@@ -2,7 +2,7 @@ package net.perfectdreams.interaktions
 
 import java.util.UUID
 
-class UnleashedComponentId(val uniqueId: UUID) {
+internal class UnleashedComponentId(val uniqueId: UUID) {
     companion object {
         const val UNLEASHED_COMPONENT_PREFIX = "unleashed"
 

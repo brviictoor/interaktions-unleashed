@@ -25,7 +25,7 @@ import net.perfectdreams.interaktions.utils.I18nContextUtils
 import java.util.Collections
 import java.util.concurrent.TimeUnit
 
-class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter() {
+internal class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter() {
     companion object {
         private val logger by HarmonyLoggerFactory.logger {}
         private val SPACE_PLUS_REGEX = Regex(" +")
@@ -39,28 +39,18 @@ class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter(
 
     // Kept sorted by priority, replaced as a whole on every change so the event handlers can iterate it without locking
     @Volatile
-    private var modules: List<MessageModule> = emptyList()
+    internal var modules: List<MessageModule> = emptyList()
+        private set
 
-    /**
-     * The command prefix used in [event], defaults to the prefix in the config. Replace it to have per guild prefixes
-     */
-    var prefixProvider: suspend (event: MessageEvent) -> String = { interaktions.config.prefix }
+    private val config get() = interaktions.config.messageCommands
 
-    /**
-     * The language used in [event]. Defaults to the language of the user's last interaction, then the guild's language, then the default language
-     */
-    var i18nContextProvider: suspend (event: MessageEvent) -> I18nContext = { event ->
-        interaktions.getMessageLocale(event.author.idLong, event.guild)
+    private suspend fun getPrefix(event: MessageEvent): String = config.prefixProvider?.invoke(event) ?: config.prefix
+
+    // The configured provider wins, then the language of the user's last interaction, then the guild's language, then the default language
+    private suspend fun getI18nContext(event: MessageEvent): I18nContext = config.languageProvider?.invoke(event)
+        ?: interaktions.getMessageLocale(event.author.idLong, event.guild)
             ?.let { I18nContextUtils.convertDiscordLocaleToI18nContext(interaktions.languageManager, it) }
-            ?: interaktions.languageManager.defaultI18nContext
-    }
-
-    /**
-     * Sent when a command that only has subcommands is used without one, [subcommands] already include the prefix
-     */
-    var subcommandRequiredMessage: (i18nContext: I18nContext, subcommands: List<String>) -> String = { _, subcommands ->
-        "❓ This command needs a subcommand: ${subcommands.joinToString(", ") { "`$it`" }}"
-    }
+        ?: interaktions.languageManager.defaultI18nContext
 
     @Synchronized
     fun register(vararg modules: MessageModule) {
@@ -82,13 +72,14 @@ class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter(
 
         interaktions.launchMessageJob(event) {
             val messageEvent = event.message.toMessageEvent()
-            val i18nContext = i18nContextProvider(messageEvent)
-            val context = MessageModuleContext(interaktions, messageEvent, i18nContext)
+            val i18nContext = getI18nContext(messageEvent)
+            val prefix = getPrefix(messageEvent)
+            val context = MessageModuleContext(interaktions, messageEvent, i18nContext, prefix)
 
             if (runModules(context) { it.onMessageReceived(context) } == MessageModuleResult.STOP_PROCESSING)
                 return@launchMessageJob
 
-            val commandDispatched = dispatchLegacyCommand(messageEvent, i18nContext)
+            val commandDispatched = dispatchLegacyCommand(messageEvent, i18nContext, prefix)
             runModules(context) { it.onAfterCommands(context, commandDispatched) }
         }
     }
@@ -107,8 +98,9 @@ class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter(
 
         interaktions.launchMessageJob(event) {
             val messageEvent = event.message.toMessageEvent()
-            val i18nContext = i18nContextProvider(messageEvent)
-            val context = MessageModuleContext(interaktions, messageEvent, i18nContext)
+            val i18nContext = getI18nContext(messageEvent)
+            val prefix = getPrefix(messageEvent)
+            val context = MessageModuleContext(interaktions, messageEvent, i18nContext, prefix)
 
             if (runModules(context) { it.onMessageEdited(context) } == MessageModuleResult.STOP_PROCESSING)
                 return@launchMessageJob
@@ -117,7 +109,7 @@ class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter(
             if (!event.message.isEdited)
                 return@launchMessageJob
 
-            val commandDispatched = dispatchLegacyCommand(messageEvent, i18nContext)
+            val commandDispatched = dispatchLegacyCommand(messageEvent, i18nContext, prefix)
             runModules(context) { it.onAfterCommands(context, commandDispatched) }
         }
     }
@@ -143,8 +135,8 @@ class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter(
      *
      * @return if a command was dispatched
      */
-    private suspend fun dispatchLegacyCommand(event: MessageEvent, i18nContext: I18nContext): Boolean {
-        val manager = interaktions.interactionsListener.manager
+    private suspend fun dispatchLegacyCommand(event: MessageEvent, i18nContext: I18nContext, prefix: String): Boolean {
+        val manager = interaktions.commandManager
 
         // Trying to reply in a channel where we can't talk would only fail later
         if (!event.channel.canTalk())
@@ -154,7 +146,6 @@ class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter(
             .split(SPACE_PLUS_REGEX)
             .toMutableList()
 
-        val prefix = prefixProvider(event)
         val selfId = event.jda.selfUser.id
         val firstLabel = rawArguments.first()
 
@@ -188,7 +179,7 @@ class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter(
                     .keys
                     .map { "$prefix$it" }
 
-                event.channel.sendMessage(subcommandRequiredMessage(i18nContext, subcommandPaths)).await()
+                event.channel.sendMessage("❓ " + interaktions.config.messages.subcommandRequired(i18nContext, subcommandPaths)).await()
                 return true
             }
             val args = rawArguments.drop(depth)
@@ -203,7 +194,7 @@ class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter(
                     if (missingPermissions.isNotEmpty()) {
                         val required = missingPermissions.joinToString(", ") { "`${it.getName()}`" }
                         context.reply(false) {
-                            styled(interaktions.interactionsListener.missingBotPermissionsMessage(i18nContext, required), "❌")
+                            styled(interaktions.config.messages.missingBotPermissions(i18nContext, required), "❌")
                         }
                         return true
                     }
@@ -222,7 +213,7 @@ class MessageListener(private val interaktions: InteraKTions) : ListenerAdapter(
                 logger.warn(e) { "Something went wrong while executing legacy command ${executor::class.simpleName}!" }
                 try {
                     context.reply(false) {
-                        styled(interaktions.interactionsListener.errorMessage(i18nContext), "❌")
+                        styled(interaktions.config.messages.error(i18nContext), "❌")
                     }
                 } catch (e: Exception) {
                     logger.warn(e) { "Something went wrong while sending the error message to the user!" }

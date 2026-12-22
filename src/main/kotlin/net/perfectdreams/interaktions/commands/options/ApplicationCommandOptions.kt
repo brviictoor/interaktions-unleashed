@@ -8,133 +8,133 @@ import net.perfectdreams.i18nhelper.core.keydata.StringI18nData
 import net.perfectdreams.interaktions.locale.api.localized
 import net.dv8tion.jda.api.entities.Message
 
-open class ApplicationCommandOptions {
-    companion object {
-        val NO_OPTIONS = object : ApplicationCommandOptions() {}
+public open class ApplicationCommandOptions {
+    public companion object {
+        public val NO_OPTIONS: ApplicationCommandOptions = object : ApplicationCommandOptions() {}
     }
 
-    val registeredOptions = mutableListOf<OptionReference<*>>()
+    public val registeredOptions: MutableList<OptionReference<*>> = mutableListOf<OptionReference<*>>()
 
-    fun string(name: String, description: String, range: IntRange? = null, builder: StringDiscordOptionReference<String>.() -> (Unit) = {}) =
+    public fun string(name: String, description: String, range: IntRange? = null, builder: StringDiscordOptionReference<String>.() -> (Unit) = {}): StringDiscordOptionReference<String> =
         string(name, description.plain(), range, builder)
-    fun string(name: String, description: StringI18nData, range: IntRange? = null, builder: StringDiscordOptionReference<String>.() -> (Unit) = {}) =
+    public fun string(name: String, description: StringI18nData, range: IntRange? = null, builder: StringDiscordOptionReference<String>.() -> (Unit) = {}): StringDiscordOptionReference<String> =
         string(name, description.localized(), range, builder)
-    fun string(name: String, description: LocalizableText, range: IntRange? = null, builder: StringDiscordOptionReference<String>.() -> (Unit) = {}) = StringDiscordOptionReference<String>(name, description, true, range)
+    public fun string(name: String, description: LocalizableText, range: IntRange? = null, builder: StringDiscordOptionReference<String>.() -> (Unit) = {}): StringDiscordOptionReference<String> = StringDiscordOptionReference<String>(name, description, true, range)
         .apply(builder)
         .also { registeredOptions.add(it) }
 
-    fun optionalString(name: String, description: String, range: IntRange? = null, builder: StringDiscordOptionReference<String?>.() -> (Unit) = {}) =
+    public fun optionalString(name: String, description: String, range: IntRange? = null, builder: StringDiscordOptionReference<String?>.() -> (Unit) = {}): StringDiscordOptionReference<String?> =
         optionalString(name, description.plain(), range, builder)
-    fun optionalString(name: String, description: StringI18nData, range: IntRange? = null, builder: StringDiscordOptionReference<String?>.() -> (Unit) = {}) =
+    public fun optionalString(name: String, description: StringI18nData, range: IntRange? = null, builder: StringDiscordOptionReference<String?>.() -> (Unit) = {}): StringDiscordOptionReference<String?> =
         optionalString(name, description.localized(), range, builder)
-    fun optionalString(name: String, description: LocalizableText, range: IntRange? = null, builder: StringDiscordOptionReference<String?>.() -> (Unit) = {}) = StringDiscordOptionReference<String?>(name, description, false, range)
+    public fun optionalString(name: String, description: LocalizableText, range: IntRange? = null, builder: StringDiscordOptionReference<String?>.() -> (Unit) = {}): StringDiscordOptionReference<String?> = StringDiscordOptionReference<String?>(name, description, false, range)
         .apply(builder)
         .also { registeredOptions.add(it) }
 
-    fun boolean(name: String, description: String, builder: BooleanDiscordOptionReference<Boolean>.() -> (Unit) = {}) =
+    public fun boolean(name: String, description: String, builder: BooleanDiscordOptionReference<Boolean>.() -> (Unit) = {}): BooleanDiscordOptionReference<Boolean> =
         boolean(name, description.plain(), builder)
-    fun boolean(name: String, description: StringI18nData, builder: BooleanDiscordOptionReference<Boolean>.() -> (Unit) = {}) =
+    public fun boolean(name: String, description: StringI18nData, builder: BooleanDiscordOptionReference<Boolean>.() -> (Unit) = {}): BooleanDiscordOptionReference<Boolean> =
         boolean(name, description.localized(), builder)
-    fun boolean(name: String, description: LocalizableText, builder: BooleanDiscordOptionReference<Boolean>.() -> (Unit) = {}) = BooleanDiscordOptionReference<Boolean>(name, description, true)
+    public fun boolean(name: String, description: LocalizableText, builder: BooleanDiscordOptionReference<Boolean>.() -> (Unit) = {}): BooleanDiscordOptionReference<Boolean> = BooleanDiscordOptionReference<Boolean>(name, description, true)
         .apply(builder)
         .also { registeredOptions.add(it) }
 
-    fun optionalBoolean(name: String, description: String, builder: BooleanDiscordOptionReference<Boolean?>.() -> (Unit) = {}) =
+    public fun optionalBoolean(name: String, description: String, builder: BooleanDiscordOptionReference<Boolean?>.() -> (Unit) = {}): BooleanDiscordOptionReference<Boolean?> =
         optionalBoolean(name, description.plain(), builder)
-    fun optionalBoolean(name: String, description: StringI18nData, builder: BooleanDiscordOptionReference<Boolean?>.() -> (Unit) = {}) =
+    public fun optionalBoolean(name: String, description: StringI18nData, builder: BooleanDiscordOptionReference<Boolean?>.() -> (Unit) = {}): BooleanDiscordOptionReference<Boolean?> =
         optionalBoolean(name, description.localized(), builder)
-    fun optionalBoolean(name: String, description: LocalizableText, builder: BooleanDiscordOptionReference<Boolean?>.() -> (Unit) = {}) = BooleanDiscordOptionReference<Boolean?>(name, description, false)
+    public fun optionalBoolean(name: String, description: LocalizableText, builder: BooleanDiscordOptionReference<Boolean?>.() -> (Unit) = {}): BooleanDiscordOptionReference<Boolean?> = BooleanDiscordOptionReference<Boolean?>(name, description, false)
         .apply(builder)
         .also { registeredOptions.add(it) }
 
-    fun long(name: String, description: String, requiredRange: LongRange? = null) =
+    public fun long(name: String, description: String, requiredRange: LongRange? = null): LongDiscordOptionReference<Long> =
         long(name, description.plain(), requiredRange)
-    fun long(name: String, description: StringI18nData, requiredRange: LongRange? = null) =
+    public fun long(name: String, description: StringI18nData, requiredRange: LongRange? = null): LongDiscordOptionReference<Long> =
         long(name, description.localized(), requiredRange)
-    fun long(name: String, description: LocalizableText, requiredRange: LongRange? = null) = LongDiscordOptionReference<Long>(name, description, true, requiredRange)
+    public fun long(name: String, description: LocalizableText, requiredRange: LongRange? = null): LongDiscordOptionReference<Long> = LongDiscordOptionReference<Long>(name, description, true, requiredRange)
         .also { registeredOptions.add(it) }
 
-    fun optionalLong(name: String, description: String, requiredRange: LongRange? = null) =
+    public fun optionalLong(name: String, description: String, requiredRange: LongRange? = null): LongDiscordOptionReference<Long?> =
         optionalLong(name, description.plain(), requiredRange)
-    fun optionalLong(name: String, description: StringI18nData, requiredRange: LongRange? = null) =
+    public fun optionalLong(name: String, description: StringI18nData, requiredRange: LongRange? = null): LongDiscordOptionReference<Long?> =
         optionalLong(name, description.localized(), requiredRange)
-    fun optionalLong(name: String, description: LocalizableText, requiredRange: LongRange? = null) = LongDiscordOptionReference<Long?>(name, description, false, requiredRange)
+    public fun optionalLong(name: String, description: LocalizableText, requiredRange: LongRange? = null): LongDiscordOptionReference<Long?> = LongDiscordOptionReference<Long?>(name, description, false, requiredRange)
         .also { registeredOptions.add(it) }
 
-    fun double(name: String, description: String, requiredRange: ClosedFloatingPointRange<Double>? = null) =
+    public fun double(name: String, description: String, requiredRange: ClosedFloatingPointRange<Double>? = null): NumberDiscordOptionReference<Double> =
         double(name, description.plain(), requiredRange)
-    fun double(name: String, description: StringI18nData, requiredRange: ClosedFloatingPointRange<Double>? = null) =
+    public fun double(name: String, description: StringI18nData, requiredRange: ClosedFloatingPointRange<Double>? = null): NumberDiscordOptionReference<Double> =
         double(name, description.localized(), requiredRange)
-    fun double(name: String, description: LocalizableText, requiredRange: ClosedFloatingPointRange<Double>? = null) = NumberDiscordOptionReference<Double>(name, description, true, requiredRange)
+    public fun double(name: String, description: LocalizableText, requiredRange: ClosedFloatingPointRange<Double>? = null): NumberDiscordOptionReference<Double> = NumberDiscordOptionReference<Double>(name, description, true, requiredRange)
         .also { registeredOptions.add(it) }
 
-    fun optionalDouble(name: String, description: String, requiredRange: ClosedFloatingPointRange<Double>? = null) =
+    public fun optionalDouble(name: String, description: String, requiredRange: ClosedFloatingPointRange<Double>? = null): NumberDiscordOptionReference<Double?> =
         optionalDouble(name, description.plain(), requiredRange)
-    fun optionalDouble(name: String, description: StringI18nData, requiredRange: ClosedFloatingPointRange<Double>? = null) =
+    public fun optionalDouble(name: String, description: StringI18nData, requiredRange: ClosedFloatingPointRange<Double>? = null): NumberDiscordOptionReference<Double?> =
         optionalDouble(name, description.localized(), requiredRange)
-    fun optionalDouble(name: String, description: LocalizableText, requiredRange: ClosedFloatingPointRange<Double>? = null) = NumberDiscordOptionReference<Double?>(name, description, false, requiredRange)
+    public fun optionalDouble(name: String, description: LocalizableText, requiredRange: ClosedFloatingPointRange<Double>? = null): NumberDiscordOptionReference<Double?> = NumberDiscordOptionReference<Double?>(name, description, false, requiredRange)
         .also { registeredOptions.add(it) }
 
-    fun channel(name: String, description: String) =
+    public fun channel(name: String, description: String): ChannelDiscordOptionReference<GuildChannel> =
         channel(name, description.plain())
-    fun channel(name: String, description: StringI18nData) =
+    public fun channel(name: String, description: StringI18nData): ChannelDiscordOptionReference<GuildChannel> =
         channel(name, description.localized())
-    fun channel(name: String, description: LocalizableText) = ChannelDiscordOptionReference<GuildChannel>(name, description, true)
+    public fun channel(name: String, description: LocalizableText): ChannelDiscordOptionReference<GuildChannel> = ChannelDiscordOptionReference<GuildChannel>(name, description, true)
         .also { registeredOptions.add(it) }
 
-    fun optionalChannel(name: String, description: String) =
+    public fun optionalChannel(name: String, description: String): ChannelDiscordOptionReference<GuildChannel?> =
         optionalChannel(name, description.plain())
-    fun optionalChannel(name: String, description: StringI18nData) =
+    public fun optionalChannel(name: String, description: StringI18nData): ChannelDiscordOptionReference<GuildChannel?> =
         optionalChannel(name, description.localized())
-    fun optionalChannel(name: String, description: LocalizableText) = ChannelDiscordOptionReference<GuildChannel?>(name, description, false)
+    public fun optionalChannel(name: String, description: LocalizableText): ChannelDiscordOptionReference<GuildChannel?> = ChannelDiscordOptionReference<GuildChannel?>(name, description, false)
         .also { registeredOptions.add(it) }
 
-    fun user(name: String, description: String) =
+    public fun user(name: String, description: String): UserDiscordOptionReference<UserAndMember> =
         user(name, description.plain())
-    fun user(name: String, description: StringI18nData) =
+    public fun user(name: String, description: StringI18nData): UserDiscordOptionReference<UserAndMember> =
         user(name, description.localized())
-    fun user(name: String, description: LocalizableText) = UserDiscordOptionReference<UserAndMember>(name, description, true)
+    public fun user(name: String, description: LocalizableText): UserDiscordOptionReference<UserAndMember> = UserDiscordOptionReference<UserAndMember>(name, description, true)
         .also { registeredOptions.add(it) }
 
-    fun optionalUser(name: String, description: String) =
+    public fun optionalUser(name: String, description: String): UserDiscordOptionReference<UserAndMember?> =
         optionalUser(name, description.plain())
-    fun optionalUser(name: String, description: StringI18nData) =
+    public fun optionalUser(name: String, description: StringI18nData): UserDiscordOptionReference<UserAndMember?> =
         optionalUser(name, description.localized())
-    fun optionalUser(name: String, description: LocalizableText) = UserDiscordOptionReference<UserAndMember?>(name, description, false)
+    public fun optionalUser(name: String, description: LocalizableText): UserDiscordOptionReference<UserAndMember?> = UserDiscordOptionReference<UserAndMember?>(name, description, false)
         .also { registeredOptions.add(it) }
 
-    fun role(name: String, description: String) =
+    public fun role(name: String, description: String): RoleDiscordOptionReference<Role> =
         role(name, description.plain())
-    fun role(name: String, description: StringI18nData) =
+    public fun role(name: String, description: StringI18nData): RoleDiscordOptionReference<Role> =
         role(name, description.localized())
-    fun role(name: String, description: LocalizableText) = RoleDiscordOptionReference<Role>(name, description, true)
+    public fun role(name: String, description: LocalizableText): RoleDiscordOptionReference<Role> = RoleDiscordOptionReference<Role>(name, description, true)
         .also { registeredOptions.add(it) }
 
-    fun optionalRole(name: String, description: String) =
+    public fun optionalRole(name: String, description: String): RoleDiscordOptionReference<Role?> =
         optionalRole(name, description.plain())
-    fun optionalRole(name: String, description: StringI18nData) =
+    public fun optionalRole(name: String, description: StringI18nData): RoleDiscordOptionReference<Role?> =
         optionalRole(name, description.localized())
-    fun optionalRole(name: String, description: LocalizableText) = RoleDiscordOptionReference<Role?>(name, description, false)
+    public fun optionalRole(name: String, description: LocalizableText): RoleDiscordOptionReference<Role?> = RoleDiscordOptionReference<Role?>(name, description, false)
         .also { registeredOptions.add(it) }
 
-    fun attachment(name: String, description: String) =
+    public fun attachment(name: String, description: String): AttachmentDiscordOptionReference<Message.Attachment> =
         attachment(name, description.plain())
-    fun attachment(name: String, description: StringI18nData) =
+    public fun attachment(name: String, description: StringI18nData): AttachmentDiscordOptionReference<Message.Attachment> =
         attachment(name, description.localized())
-    fun attachment(name: String, description: LocalizableText) = AttachmentDiscordOptionReference<Message.Attachment>(name, description, true)
+    public fun attachment(name: String, description: LocalizableText): AttachmentDiscordOptionReference<Message.Attachment> = AttachmentDiscordOptionReference<Message.Attachment>(name, description, true)
         .also { registeredOptions.add(it) }
 
-    fun optionalAttachment(name: String, description: String) =
+    public fun optionalAttachment(name: String, description: String): AttachmentDiscordOptionReference<Message.Attachment?> =
         optionalAttachment(name, description.plain())
-    fun optionalAttachment(name: String, description: StringI18nData) =
+    public fun optionalAttachment(name: String, description: StringI18nData): AttachmentDiscordOptionReference<Message.Attachment?> =
         optionalAttachment(name, description.localized())
-    fun optionalAttachment(name: String, description: LocalizableText) = AttachmentDiscordOptionReference<Message.Attachment?>(name, description, false)
+    public fun optionalAttachment(name: String, description: LocalizableText): AttachmentDiscordOptionReference<Message.Attachment?> = AttachmentDiscordOptionReference<Message.Attachment?>(name, description, false)
         .also { registeredOptions.add(it) }
 
-    fun imageReference(name: String) = ImageReferenceDiscordOptionReference<ImageReference>(name)
+    public fun imageReference(name: String): ImageReferenceDiscordOptionReference<ImageReference> = ImageReferenceDiscordOptionReference<ImageReference>(name)
         .also { registeredOptions.add(it) }
 
     
-    fun imageReferenceOrAttachment(name: String) = ImageReferenceOrAttachmentDiscordOptionReference<ImageReferenceOrAttachment>(name)
+    public fun imageReferenceOrAttachment(name: String): ImageReferenceOrAttachmentDiscordOptionReference<ImageReferenceOrAttachment> = ImageReferenceOrAttachmentDiscordOptionReference<ImageReferenceOrAttachment>(name)
         .also { registeredOptions.add(it) }
 }

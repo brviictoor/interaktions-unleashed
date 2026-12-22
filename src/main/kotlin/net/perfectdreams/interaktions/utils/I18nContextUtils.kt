@@ -1,36 +1,27 @@
 package net.perfectdreams.interaktions.utils
 
 import net.dv8tion.jda.api.interactions.DiscordLocale
+import net.perfectdreams.i18nhelper.core.I18nContext
 import net.perfectdreams.interaktions.locale.LanguageManager
 
-object I18nContextUtils {
+public object I18nContextUtils {
     /**
-     * Converts a [DiscordLocale] to a i18nContext, if there isn't a matched language, returns null
+     * Finds the language of a [DiscordLocale] by the language folder name: first the full locale ("pt-BR"), then the language alone ("pt")
      *
-     * This should be updated every time a new language is introduced to Loritta
-     *
-     * @param languageManager the language manager
-     * @param jdaLocale       the discord locale
-     * @return                the [I18nContext] or, if it is not present, null
+     * @return the [I18nContext], or null if no language matches
      */
-    fun convertDiscordLocaleToI18nContext(languageManager: LanguageManager, jdaLocale: DiscordLocale) = when (jdaLocale) {
-        DiscordLocale.ENGLISH_US -> languageManager.getI18nContextById("en")
-        DiscordLocale.ENGLISH_UK -> languageManager.getI18nContextById("en")
-        DiscordLocale.PORTUGUESE_BRAZILIAN -> languageManager.getI18nContextById("pt")
-        else -> null
+    public fun convertDiscordLocaleToI18nContext(languageManager: LanguageManager, discordLocale: DiscordLocale): I18nContext? {
+        if (discordLocale == DiscordLocale.UNKNOWN)
+            return null
+
+        return languageManager.getI18nContextOrNullById(discordLocale.locale)
+            ?: languageManager.getI18nContextOrNullById(discordLocale.locale.substringBefore('-'))
     }
 
     /**
-     * Converts a [languageId] (example: "pt") to a JDA [DiscordLocale]
-     *
-     * This should be updated every time a new language is introduced to Loritta
-     *
-     * @param languageId the language ID
-     * @return           the [Locale] or, if it is not present, null
+     * Every [DiscordLocale] that has a loaded language, used to send command localizations to Discord
      */
-    fun convertLanguageIdToJDALocale(languageId: String) = when (languageId) {
-        "en" -> DiscordLocale.ENGLISH_US
-        "pt" -> DiscordLocale.PORTUGUESE_BRAZILIAN
-        else -> null
-    }
+    public fun getSupportedDiscordLocales(languageManager: LanguageManager): Map<DiscordLocale, I18nContext> = DiscordLocale.entries
+        .mapNotNull { discordLocale -> convertDiscordLocaleToI18nContext(languageManager, discordLocale)?.let { discordLocale to it } }
+        .toMap()
 }

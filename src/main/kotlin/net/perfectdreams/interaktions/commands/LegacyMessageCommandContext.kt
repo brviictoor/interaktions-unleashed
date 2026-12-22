@@ -16,10 +16,14 @@ import net.perfectdreams.interaktions.commands.options.UserAndMember
 import net.perfectdreams.interaktions.events.MessageEvent
 import net.perfectdreams.interaktions.utils.TextUtils.convertMarkdownLinksWithLabelsToPlainLinks
 import java.util.EnumSet
-import net.perfectdreams.interaktions.utils.referenceIfPossible
+import net.dv8tion.jda.api.requests.restaction.MessageCreateAction
 import dev.minn.jda.ktx.coroutines.await
 import net.dv8tion.jda.api.utils.ImageFormat
-import com.github.kevinsawicki.http.HttpRequest
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import kotlinx.coroutines.future.await
 import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel
 import net.dv8tion.jda.api.entities.channel.ChannelType
 import net.dv8tion.jda.api.Permission
@@ -33,11 +37,11 @@ import net.perfectdreams.interaktions.commands.options.ImageReferenceOrAttachmen
  *
  * Ephemeral message state is ignored when using it with normal non-interactions commands. Don't use it to show sensitive information!
  */
-class LegacyMessageCommandContext(
+public class LegacyMessageCommandContext(
     interaktions: InteraKTions,
     i18nContext: I18nContext,
-    val event: MessageEvent,
-    val args: List<String>,
+    public val event: MessageEvent,
+    public val args: List<String>,
     override val rootDeclaration: SlashCommandDeclaration,
     override val commandDeclaration: SlashCommandDeclaration
 ) : UnleashedContext(
@@ -57,8 +61,9 @@ class LegacyMessageCommandContext(
     event.guild,
     event.channel
 ), CommandContext {
-    companion object {
+    public companion object {
         private val logger by HarmonyLoggerFactory.logger {}
+        private val httpClient = HttpClient.newHttpClient()
     }
 
     override suspend fun deferChannelMessage(ephemeral: Boolean): UnleashedHook.LegacyMessageHook {
@@ -110,7 +115,7 @@ class LegacyMessageCommandContext(
     /**
      * Based on AbstractCommand's context that tries a bunch of different things to get the first image.
      */
-    suspend fun imageUrlAt(index: Int, search: Int = 25, avatarSize: Int = 256): String? {
+    public suspend fun imageUrlAt(index: Int, search: Int = 25, avatarSize: Int = 256): String? {
         if (args.size > index) {
             // First: a common link
             val link = args[index]
@@ -159,7 +164,8 @@ class LegacyMessageCommandContext(
             try {
                 val unicodeEmoji = "%04x".format(args[index].codePointAt(0))
                 val toBeDownloaded = "https://abs.twimg.com/emoji/v2/72x72/$unicodeEmoji.png"
-                if (HttpRequest.get(toBeDownloaded).code() == 200) {
+                val request = HttpRequest.newBuilder(URI.create(toBeDownloaded)).method("HEAD", HttpRequest.BodyPublishers.noBody()).build()
+                if (httpClient.sendAsync(request, HttpResponse.BodyHandlers.discarding()).await().statusCode() == 200) {
                     logger.info { "Found an unicode emote, getting its url and returning it." }
                     return toBeDownloaded
                 }
@@ -218,17 +224,17 @@ class LegacyMessageCommandContext(
         return null
     }
 
-    fun getImage(index: Int) = event.message.attachments.getOrNull(index)
+    public fun getImage(index: Int): Message.Attachment? = event.message.attachments.getOrNull(index)
 
     /**
      * Bundles the arg at [argIndex] and the message attachment at [attachmentIndex] into a single [ImageReferenceOrAttachment] for handing back from `convertToInteractionsArguments`.
      */
-    fun getImageReferenceOrAttachment(argIndex: Int, attachmentIndex: Int = argIndex) = ImageReferenceOrAttachment(args.getOrNull(argIndex), getImage(attachmentIndex))
+    public fun getImageReferenceOrAttachment(argIndex: Int, attachmentIndex: Int = argIndex): ImageReferenceOrAttachment = ImageReferenceOrAttachment(args.getOrNull(argIndex), getImage(attachmentIndex))
 
     /**
      * Gets a [User] reference from the argument at the specified [index]
      */
-    suspend fun getUser(index: Int): User? {
+    public suspend fun getUser(index: Int): User? {
         val arg = args.getOrNull(index) ?: return null
 
         // Accepts both "<@123>" / "<@!123>" mentions and raw IDs
@@ -246,7 +252,7 @@ class LegacyMessageCommandContext(
     /**
      * Gets a [UserAndMember] reference from the argument at the specified [index]
      */
-    suspend fun getUserAndMember(index: Int): UserAndMember? {
+    public suspend fun getUserAndMember(index: Int): UserAndMember? {
         val user = getUser(index) ?: return null
 
         val member = event.guild?.getMember(user)
@@ -255,5 +261,12 @@ class LegacyMessageCommandContext(
             user,
             member
         )
+    }
+
+    // Replying needs the message history permission in guilds, otherwise the message is sent without a reply
+    private fun MessageCreateAction.referenceIfPossible(message: Message): MessageCreateAction {
+        if (message.isFromGuild && !message.guild.selfMember.hasPermission(message.channel as GuildChannel, Permission.MESSAGE_HISTORY))
+            return this
+        return setMessageReference(message)
     }
 }

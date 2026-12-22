@@ -14,53 +14,53 @@ import net.perfectdreams.interaktions.locale.api.plain
 import net.perfectdreams.interaktions.locale.api.localized
 
 // ===[ SLASH COMMANDS ]===
-fun slashCommand(name: LocalizableText, description: LocalizableText, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) = SlashCommandDeclarationBuilder(
+public fun slashCommand(name: LocalizableText, description: LocalizableText, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)): SlashCommandDeclarationBuilder = SlashCommandDeclarationBuilder(
     name,
     description,
     uniqueId
 ).apply(block)
 
-fun slashCommand(name: String, description: String, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) =
+public fun slashCommand(name: String, description: String, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)): SlashCommandDeclarationBuilder =
     slashCommand(name.plain(), description.plain(), uniqueId, block)
     
-fun slashCommand(name: StringI18nData, description: StringI18nData, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) =
+public fun slashCommand(name: StringI18nData, description: StringI18nData, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)): SlashCommandDeclarationBuilder =
     slashCommand(name.localized(), description.localized(), uniqueId, block)
 
 @InteraKTionsUnleashedDsl
-class SlashCommandDeclarationBuilder(
-    val name: LocalizableText,
-    val description: LocalizableText,
-    val uniqueId: UUID
+public class SlashCommandDeclarationBuilder(
+    public val name: LocalizableText,
+    public val description: LocalizableText,
+    public val uniqueId: UUID
 ) {
-    constructor(name: String, description: String, uniqueId: UUID) : this(name.plain(), description.plain(), uniqueId)
-    constructor(name: StringI18nData, description: StringI18nData, uniqueId: UUID) : this(name.localized(), description.localized(), uniqueId)
+    public constructor(name: String, description: String, uniqueId: UUID) : this(name.plain(), description.plain(), uniqueId)
+    public constructor(name: StringI18nData, description: StringI18nData, uniqueId: UUID) : this(name.localized(), description.localized(), uniqueId)
     
-    var executor: SlashCommandExecutor? = null
-    var botPermissions: Set<Permission>? = null
-    var defaultMemberPermissions: DefaultMemberPermissions? = null
-    var enableLegacyMessageSupport = false
-    var alternativeLegacyLabels = mutableListOf<String>()
-    var alternativeLegacyAbsoluteCommandPaths = mutableListOf<String>()
-    val subcommands = mutableListOf<SlashCommandDeclarationBuilder>()
-    val subcommandGroups = mutableListOf<SlashCommandGroupDeclarationBuilder>()
-    var integrationTypes = listOf(IntegrationType.GUILD_INSTALL)
-    var interactionContexts = listOf(InteractionContextType.GUILD, InteractionContextType.BOT_DM, InteractionContextType.PRIVATE_CHANNEL)
-    var metadata = CommandMetadata.EMPTY
+    public var executor: SlashCommandExecutor? = null
+    public var botPermissions: Set<Permission>? = null
+    public var defaultMemberPermissions: DefaultMemberPermissions? = null
+    public var enableLegacyMessageSupport: Boolean = false
+    public var alternativeLegacyLabels: MutableList<String> = mutableListOf<String>()
+    public var alternativeLegacyAbsoluteCommandPaths: MutableList<String> = mutableListOf<String>()
+    public val subcommands: MutableList<SlashCommandDeclarationBuilder> = mutableListOf<SlashCommandDeclarationBuilder>()
+    public val subcommandGroups: MutableList<SlashCommandGroupDeclarationBuilder> = mutableListOf<SlashCommandGroupDeclarationBuilder>()
+    public var integrationTypes: List<IntegrationType> = listOf(IntegrationType.GUILD_INSTALL)
+    public var interactionContexts: List<InteractionContextType> = listOf(InteractionContextType.GUILD, InteractionContextType.BOT_DM, InteractionContextType.PRIVATE_CHANNEL)
+    public var metadata: CommandMetadata = CommandMetadata.EMPTY
 
     /**
      * Attaches [value] to this command under [key], read it later with `declaration.metadata[key]`
      */
-    fun <T> metadata(key: MetadataKey<T>, value: T) {
+    public fun <T> metadata(key: MetadataKey<T>, value: T) {
         metadata = metadata.with(key, value)
     }
 
-    fun subcommand(name: String, description: String, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) =
+    public fun subcommand(name: String, description: String, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)): Unit =
         subcommand(name.plain(), description.plain(), uniqueId, block)
         
-    fun subcommand(name: StringI18nData, description: StringI18nData, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) =
+    public fun subcommand(name: StringI18nData, description: StringI18nData, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)): Unit =
         subcommand(name.localized(), description.localized(), uniqueId, block)
 
-    fun subcommand(name: LocalizableText, description: LocalizableText, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) {
+    public fun subcommand(name: LocalizableText, description: LocalizableText, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) {
         subcommands.add(
             SlashCommandDeclarationBuilder(
                 name,
@@ -73,13 +73,13 @@ class SlashCommandDeclarationBuilder(
         )
     }
     
-    fun subcommandGroup(name: String, description: String, block: SlashCommandGroupDeclarationBuilder.() -> (Unit)) =
+    public fun subcommandGroup(name: String, description: String, block: SlashCommandGroupDeclarationBuilder.() -> (Unit)): Unit =
         subcommandGroup(name.plain(), description.plain(), block)
         
-    fun subcommandGroup(name: StringI18nData, description: StringI18nData, block: SlashCommandGroupDeclarationBuilder.() -> (Unit)) =
+    public fun subcommandGroup(name: StringI18nData, description: StringI18nData, block: SlashCommandGroupDeclarationBuilder.() -> (Unit)): Unit =
         subcommandGroup(name.localized(), description.localized(), block)
 
-    fun subcommandGroup(name: LocalizableText, description: LocalizableText, block: SlashCommandGroupDeclarationBuilder.() -> (Unit)) {
+    public fun subcommandGroup(name: LocalizableText, description: LocalizableText, block: SlashCommandGroupDeclarationBuilder.() -> (Unit)) {
         subcommandGroups.add(
             SlashCommandGroupDeclarationBuilder(
                 name,
@@ -90,7 +90,7 @@ class SlashCommandDeclarationBuilder(
         )
     }
 
-    fun build(enableLegacyMessageSupport: Boolean): SlashCommandDeclaration {
+    public fun build(enableLegacyMessageSupport: Boolean): SlashCommandDeclaration {
         return SlashCommandDeclaration(
             name,
             description,
@@ -111,20 +111,20 @@ class SlashCommandDeclarationBuilder(
 }
 
 @InteraKTionsUnleashedDsl
-class SlashCommandGroupDeclarationBuilder(
-    val name: LocalizableText,
-    val description: LocalizableText,
+public class SlashCommandGroupDeclarationBuilder(
+    public val name: LocalizableText,
+    public val description: LocalizableText,
     private val integrationTypes: List<IntegrationType>,
     private val interactionContexts: List<InteractionContextType>
 ) {
-    constructor(name: String, description: String, integrationTypes: List<IntegrationType>, interactionContexts: List<InteractionContextType>) : this(
+    public constructor(name: String, description: String, integrationTypes: List<IntegrationType>, interactionContexts: List<InteractionContextType>) : this(
         name.plain(),
         description.plain(),
         integrationTypes,
         interactionContexts
     )
     
-    constructor(name: StringI18nData, description: StringI18nData, integrationTypes: List<IntegrationType>, interactionContexts: List<InteractionContextType>) : this(
+    public constructor(name: StringI18nData, description: StringI18nData, integrationTypes: List<IntegrationType>, interactionContexts: List<InteractionContextType>) : this(
         name.localized(),
         description.localized(),
         integrationTypes,
@@ -132,16 +132,16 @@ class SlashCommandGroupDeclarationBuilder(
     )
     
     // Groups can't have executors!
-    val subcommands = mutableListOf<SlashCommandDeclarationBuilder>()
-    var alternativeLegacyLabels = mutableListOf<String>()
+    public val subcommands: MutableList<SlashCommandDeclarationBuilder> = mutableListOf<SlashCommandDeclarationBuilder>()
+    public var alternativeLegacyLabels: MutableList<String> = mutableListOf<String>()
     
-    fun subcommand(name: String, description: String, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) =
+    public fun subcommand(name: String, description: String, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)): Unit =
         subcommand(name.plain(), description.plain(), uniqueId, block)
         
-    fun subcommand(name: StringI18nData, description: StringI18nData, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) =
+    public fun subcommand(name: StringI18nData, description: StringI18nData, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)): Unit =
         subcommand(name.localized(), description.localized(), uniqueId, block)
 
-    fun subcommand(name: LocalizableText, description: LocalizableText, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) {
+    public fun subcommand(name: LocalizableText, description: LocalizableText, uniqueId: UUID, block: SlashCommandDeclarationBuilder.() -> (Unit)) {
         subcommands += SlashCommandDeclarationBuilder(
             name,
             description,
@@ -152,7 +152,7 @@ class SlashCommandGroupDeclarationBuilder(
         }.apply(block)
     }
 
-    fun build(enableLegacyMessageSupport: Boolean): SlashCommandGroupDeclaration {
+    public fun build(enableLegacyMessageSupport: Boolean): SlashCommandGroupDeclaration {
         return SlashCommandGroupDeclaration(
             name,
             description,
@@ -163,46 +163,46 @@ class SlashCommandGroupDeclarationBuilder(
 }
 
 // ===[ USER COMMANDS ]===
-fun userCommand(name: LocalizableText, uniqueId: UUID, executor: UserCommandExecutor, block: UserCommandDeclarationBuilder.() -> (Unit) = {}) = UserCommandDeclarationBuilder(name, uniqueId, executor)
+public fun userCommand(name: LocalizableText, uniqueId: UUID, executor: UserCommandExecutor, block: UserCommandDeclarationBuilder.() -> (Unit) = {}): UserCommandDeclarationBuilder = UserCommandDeclarationBuilder(name, uniqueId, executor)
     .apply(block)
     
-fun userCommand(name: String, uniqueId: UUID, executor: UserCommandExecutor, block: UserCommandDeclarationBuilder.() -> (Unit) = {}) =
+public fun userCommand(name: String, uniqueId: UUID, executor: UserCommandExecutor, block: UserCommandDeclarationBuilder.() -> (Unit) = {}): UserCommandDeclarationBuilder =
     userCommand(name.plain(), uniqueId, executor, block)
     
-fun userCommand(name: StringI18nData, uniqueId: UUID, executor: UserCommandExecutor, block: UserCommandDeclarationBuilder.() -> (Unit) = {}) =
+public fun userCommand(name: StringI18nData, uniqueId: UUID, executor: UserCommandExecutor, block: UserCommandDeclarationBuilder.() -> (Unit) = {}): UserCommandDeclarationBuilder =
     userCommand(name.localized(), uniqueId, executor, block)
 
 @InteraKTionsUnleashedDsl
-class UserCommandDeclarationBuilder(
-    val name: LocalizableText,
-    val uniqueId: UUID,
-    val executor: UserCommandExecutor,
+public class UserCommandDeclarationBuilder(
+    public val name: LocalizableText,
+    public val uniqueId: UUID,
+    public val executor: UserCommandExecutor,
 ) {
-    constructor(name: String, uniqueId: String, executor: UserCommandExecutor) : this(
+    public constructor(name: String, uniqueId: String, executor: UserCommandExecutor) : this(
         name.plain(),
         UUID.fromString(uniqueId),
         executor
     )
     
-    constructor(name: StringI18nData, uniqueId: String, executor: UserCommandExecutor) : this(
+    public constructor(name: StringI18nData, uniqueId: String, executor: UserCommandExecutor) : this(
         name.localized(),
         UUID.fromString(uniqueId),
         executor
     )
     
-    var defaultMemberPermissions: DefaultMemberPermissions? = null
-    var integrationTypes = listOf(IntegrationType.GUILD_INSTALL)
-    var interactionContexts = listOf(InteractionContextType.GUILD, InteractionContextType.BOT_DM, InteractionContextType.PRIVATE_CHANNEL)
-    var metadata = CommandMetadata.EMPTY
+    public var defaultMemberPermissions: DefaultMemberPermissions? = null
+    public var integrationTypes: List<IntegrationType> = listOf(IntegrationType.GUILD_INSTALL)
+    public var interactionContexts: List<InteractionContextType> = listOf(InteractionContextType.GUILD, InteractionContextType.BOT_DM, InteractionContextType.PRIVATE_CHANNEL)
+    public var metadata: CommandMetadata = CommandMetadata.EMPTY
 
     /**
      * Attaches [value] to this command under [key], read it later with `declaration.metadata[key]`
      */
-    fun <T> metadata(key: MetadataKey<T>, value: T) {
+    public fun <T> metadata(key: MetadataKey<T>, value: T) {
         metadata = metadata.with(key, value)
     }
 
-    fun build(): UserCommandDeclaration {
+    public fun build(): UserCommandDeclaration {
         return UserCommandDeclaration(
             name,
             uniqueId,
@@ -216,46 +216,46 @@ class UserCommandDeclarationBuilder(
 }
 
 // ===[ MESSAGE COMMANDS ]===
-fun messageCommand(name: LocalizableText, uniqueId: UUID, executor: MessageCommandExecutor, block: MessageCommandDeclarationBuilder.() -> (Unit) = {}) = MessageCommandDeclarationBuilder(name, uniqueId, executor)
+public fun messageCommand(name: LocalizableText, uniqueId: UUID, executor: MessageCommandExecutor, block: MessageCommandDeclarationBuilder.() -> (Unit) = {}): MessageCommandDeclarationBuilder = MessageCommandDeclarationBuilder(name, uniqueId, executor)
     .apply(block)
     
-fun messageCommand(name: String, uniqueId: UUID, executor: MessageCommandExecutor, block: MessageCommandDeclarationBuilder.() -> (Unit) = {}) =
+public fun messageCommand(name: String, uniqueId: UUID, executor: MessageCommandExecutor, block: MessageCommandDeclarationBuilder.() -> (Unit) = {}): MessageCommandDeclarationBuilder =
     messageCommand(name.plain(), uniqueId, executor, block)
     
-fun messageCommand(name: StringI18nData, uniqueId: UUID, executor: MessageCommandExecutor, block: MessageCommandDeclarationBuilder.() -> (Unit) = {}) =
+public fun messageCommand(name: StringI18nData, uniqueId: UUID, executor: MessageCommandExecutor, block: MessageCommandDeclarationBuilder.() -> (Unit) = {}): MessageCommandDeclarationBuilder =
     messageCommand(name.localized(), uniqueId, executor, block)
 
 @InteraKTionsUnleashedDsl
-class MessageCommandDeclarationBuilder(
-    val name: LocalizableText,
-    val uniqueId: UUID,
-    val executor: MessageCommandExecutor
+public class MessageCommandDeclarationBuilder(
+    public val name: LocalizableText,
+    public val uniqueId: UUID,
+    public val executor: MessageCommandExecutor
 ) {
-    constructor(name: String, uniqueId: UUID, executor: MessageCommandExecutor) : this(
+    public constructor(name: String, uniqueId: UUID, executor: MessageCommandExecutor) : this(
         name.plain(),
         uniqueId,
         executor
     )
     
-    constructor(name: StringI18nData, uniqueId: UUID, executor: MessageCommandExecutor) : this(
+    public constructor(name: StringI18nData, uniqueId: UUID, executor: MessageCommandExecutor) : this(
         name.localized(),
         uniqueId,
         executor
     )
     
-    var defaultMemberPermissions: DefaultMemberPermissions? = null
-    var integrationTypes = listOf(IntegrationType.GUILD_INSTALL)
-    var interactionContexts = listOf(InteractionContextType.GUILD, InteractionContextType.BOT_DM, InteractionContextType.PRIVATE_CHANNEL)
-    var metadata = CommandMetadata.EMPTY
+    public var defaultMemberPermissions: DefaultMemberPermissions? = null
+    public var integrationTypes: List<IntegrationType> = listOf(IntegrationType.GUILD_INSTALL)
+    public var interactionContexts: List<InteractionContextType> = listOf(InteractionContextType.GUILD, InteractionContextType.BOT_DM, InteractionContextType.PRIVATE_CHANNEL)
+    public var metadata: CommandMetadata = CommandMetadata.EMPTY
 
     /**
      * Attaches [value] to this command under [key], read it later with `declaration.metadata[key]`
      */
-    fun <T> metadata(key: MetadataKey<T>, value: T) {
+    public fun <T> metadata(key: MetadataKey<T>, value: T) {
         metadata = metadata.with(key, value)
     }
 
-    fun build(): MessageCommandDeclaration {
+    public fun build(): MessageCommandDeclaration {
         return MessageCommandDeclaration(
             name,
             uniqueId,

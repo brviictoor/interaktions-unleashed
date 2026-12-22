@@ -8,19 +8,19 @@ import net.dv8tion.jda.api.entities.Role
 /**
  * Mentions related to a context
  */
-class UnleashedMentions(
+public class UnleashedMentions(
     users: List<User>,
     channels: List<GuildChannel>,
     customEmojis: List<CustomEmoji>,
     roles: List<Role>
 ) {
-    val users: List<User>
+    public val users: List<User>
         get() = mutableUsers
-    val channels: List<GuildChannel>
+    public val channels: List<GuildChannel>
         get() = mutableChannels
-    val customEmojis: List<CustomEmoji>
+    public val customEmojis: List<CustomEmoji>
         get() = mutableCustomEmojis
-    val roles: List<Role>
+    public val roles: List<Role>
         get() = mutableRoles
 
     private val mutableUsers = users.toMutableList()
@@ -31,9 +31,9 @@ class UnleashedMentions(
     /**
      * Injects a new user into the [users]' mentions list
      *
-     * Used in [LorittaLegacyMessageCommandExecutor.convertToInteractionsArguments] methods, to inject mentions into the mentions list if needed
+     * Used in [net.perfectdreams.interaktions.commands.LegacyMessageCommandExecutor.convertToInteractionsArguments] methods, to inject mentions into the mentions list if needed
      */
-    fun injectUser(user: User) {
+    public fun injectUser(user: User) {
         mutableUsers.add(user)
     }
 }

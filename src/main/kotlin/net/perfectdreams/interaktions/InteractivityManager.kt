@@ -12,55 +12,47 @@ import net.dv8tion.jda.api.entities.IMentionable
 import net.dv8tion.jda.api.entities.User
 import net.dv8tion.jda.api.entities.emoji.Emoji
 import java.util.*
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toJavaDuration
 import net.perfectdreams.interaktions.components.ComponentContext
 import net.perfectdreams.interaktions.modals.ModalArguments
 import net.perfectdreams.interaktions.modals.ModalContext
 
-class InteractivityManager {
-    companion object {
+public class InteractivityManager internal constructor(private val interaktions: InteraKTions) {
+    public companion object {
         // "Interaction tokens are valid for 15 minutes, meaning you can respond to an interaction within that amount of time."
         // However technically we don't care about the token invalidation time if a component is clicked
-        val INTERACTION_INVALIDATION_DELAY = 5.minutes
+        public val INTERACTION_INVALIDATION_DELAY: Duration = 5.minutes
     }
 
-    val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-
-    val buttonInteractionCallbacks = Caffeine
+    internal val buttonInteractionCallbacks = Caffeine
         .newBuilder()
         .expireAfterWrite(INTERACTION_INVALIDATION_DELAY.toJavaDuration())
         .build<UUID, ButtonInteractionCallback>()
         .asMap()
-    val selectMenuInteractionCallbacks = Caffeine
+    internal val selectMenuInteractionCallbacks = Caffeine
         .newBuilder()
         .expireAfterWrite(INTERACTION_INVALIDATION_DELAY.toJavaDuration())
         .build<UUID, SelectMenuInteractionCallback>()
         .asMap()
-    val selectMenuEntityInteractionCallbacks = Caffeine
+    internal val selectMenuEntityInteractionCallbacks = Caffeine
         .newBuilder()
         .expireAfterWrite(INTERACTION_INVALIDATION_DELAY.toJavaDuration())
         .build<UUID, SelectMenuEntityInteractionCallback>()
         .asMap()
-    val modalCallbacks = Caffeine
+    internal val modalCallbacks = Caffeine
         .newBuilder()
         .expireAfterWrite(INTERACTION_INVALIDATION_DELAY.toJavaDuration())
         .build<UUID, ModalInteractionCallback>()
         .asMap()
-
-    /**
-     * Message sent, as an ephemeral reply, when someone other than the target user uses a component created by a "ForUser" function
-     */
-    var wrongUserMessage: (context: ComponentContext, targetUserId: Long) -> String = { _, targetUserId ->
-        "Only <@$targetUserId> can use this!"
-    }
 
     private suspend fun isTargetUser(context: ComponentContext, targetUserId: Long): Boolean {
         if (context.user.idLong == targetUserId)
             return true
 
         context.reply(true) {
-            styled(wrongUserMessage(context, targetUserId), "🚫")
+            styled(interaktions.config.messages.wrongUser(context, targetUserId), "🚫")
         }
         return false
     }
@@ -68,36 +60,36 @@ class InteractivityManager {
     /**
      * Creates an interactive button
      */
-    fun buttonForUser(
+    public fun buttonForUser(
         targetUser: User,
         callbackAlwaysEphemeral: Boolean,
         style: ButtonStyle,
         label: String = "",
         builder: (JDAButtonBuilder).() -> (Unit) = {},
         callback: suspend (ComponentContext) -> (Unit)
-    ) = buttonForUser(targetUser.idLong, callbackAlwaysEphemeral, style, label, builder, callback)
+    ): Button = buttonForUser(targetUser.idLong, callbackAlwaysEphemeral, style, label, builder, callback)
 
     /**
      * Creates an interactive button, the ID in the [button] will be replaced with a [UnleashedComponentId]
      */
-    fun buttonForUser(
+    public fun buttonForUser(
         targetUser: User,
         callbackAlwaysEphemeral: Boolean,
         button: Button,
         callback: suspend (ComponentContext) -> (Unit)
-    ) = buttonForUser(targetUser.idLong, callbackAlwaysEphemeral, button, callback)
+    ): Button = buttonForUser(targetUser.idLong, callbackAlwaysEphemeral, button, callback)
 
     /**
      * Creates an interactive button
      */
-    fun buttonForUser(
+    public fun buttonForUser(
         targetUserId: Long,
         callbackAlwaysEphemeral: Boolean,
         style: ButtonStyle,
         label: String = "",
         builder: (JDAButtonBuilder).() -> (Unit) = {},
         callback: suspend (ComponentContext) -> (Unit)
-    ) = button(
+    ): Button = button(
         callbackAlwaysEphemeral,
         style,
         label,
@@ -110,12 +102,12 @@ class InteractivityManager {
     /**
      * Creates an interactive button, the ID in the [button] will be replaced with a [UnleashedComponentId]
      */
-    fun buttonForUser(
+    public fun buttonForUser(
         targetUserId: Long,
         callbackAlwaysEphemeral: Boolean,
         button: Button,
         callback: suspend (ComponentContext) -> (Unit)
-    ) = button(
+    ): Button = button(
         callbackAlwaysEphemeral,
         button
     ) {
@@ -126,13 +118,13 @@ class InteractivityManager {
     /**
      * Creates an interactive button
      */
-    fun button(
+    public fun button(
         callbackAlwaysEphemeral: Boolean,
         style: ButtonStyle,
         label: String = "",
         builder: (JDAButtonBuilder).() -> (Unit) = {},
         callback: suspend (ComponentContext) -> (Unit)
-    ) = button(
+    ): Button = button(
         callbackAlwaysEphemeral,
         UnleashedButton.of(style, label, null)
             .let {
@@ -144,7 +136,7 @@ class InteractivityManager {
     /**
      * Creates an interactive button, the ID in the [button] will be replaced with a [UnleashedComponentId]
      */
-    fun button(
+    public fun button(
         callbackAlwaysEphemeral: Boolean,
         button: Button,
         callback: suspend (ComponentContext) -> (Unit)
@@ -158,7 +150,7 @@ class InteractivityManager {
     /**
      * Creates an disabled button
      */
-    fun disabledButton(
+    public fun disabledButton(
         style: ButtonStyle,
         label: String = "",
         builder: (JDAButtonBuilder).() -> (Unit) = {}
@@ -183,22 +175,22 @@ class InteractivityManager {
     /**
      * Creates an interactive select menu
      */
-    fun stringSelectMenuForUser(
+    public fun stringSelectMenuForUser(
         targetUser: User,
         callbackAlwaysEphemeral: Boolean,
         builder: (StringSelectMenu.Builder).() -> (Unit) = {},
         callback: suspend (ComponentContext, List<String>) -> (Unit)
-    ) = stringSelectMenuForUser(targetUser.idLong, callbackAlwaysEphemeral, builder, callback)
+    ): StringSelectMenu = stringSelectMenuForUser(targetUser.idLong, callbackAlwaysEphemeral, builder, callback)
 
     /**
      * Creates an interactive select menu
      */
-    fun stringSelectMenuForUser(
+    public fun stringSelectMenuForUser(
         targetUserId: Long,
         callbackAlwaysEphemeral: Boolean,
         builder: (StringSelectMenu.Builder).() -> (Unit) = {},
         callback: suspend (ComponentContext, List<String>) -> (Unit)
-    ) = stringSelectMenu(
+    ): StringSelectMenu = stringSelectMenu(
         callbackAlwaysEphemeral,
         builder
     ) { context, strings ->
@@ -209,7 +201,7 @@ class InteractivityManager {
     /**
      * Creates an interactive select menu
      */
-    fun stringSelectMenu(
+    public fun stringSelectMenu(
         callbackAlwaysEphemeral: Boolean,
         builder: (StringSelectMenu.Builder).() -> (Unit) = {},
         callback: suspend (ComponentContext, List<String>) -> (Unit)
@@ -224,24 +216,24 @@ class InteractivityManager {
     /**
      * Creates an interactive select menu
      */
-    fun entitySelectMenuForUser(
+    public fun entitySelectMenuForUser(
         targetUser: User,
         types: List<EntitySelectMenu.SelectTarget>,
         callbackAlwaysEphemeral: Boolean,
         builder: (EntitySelectMenu.Builder).() -> (Unit) = {},
         callback: suspend (ComponentContext, List<IMentionable>) -> (Unit)
-    ) = entitySelectMenuForUser(targetUser.idLong, types, callbackAlwaysEphemeral, builder, callback)
+    ): EntitySelectMenu = entitySelectMenuForUser(targetUser.idLong, types, callbackAlwaysEphemeral, builder, callback)
 
     /**
      * Creates an interactive select menu
      */
-    fun entitySelectMenuForUser(
+    public fun entitySelectMenuForUser(
         targetUserId: Long,
         types: List<EntitySelectMenu.SelectTarget>,
         callbackAlwaysEphemeral: Boolean,
         builder: (EntitySelectMenu.Builder).() -> (Unit) = {},
         callback: suspend (ComponentContext, List<IMentionable>) -> (Unit)
-    ) = entitySelectMenu(
+    ): EntitySelectMenu = entitySelectMenu(
         callbackAlwaysEphemeral,
         types,
         builder
@@ -253,7 +245,7 @@ class InteractivityManager {
     /**
      * Creates an interactive select menu
      */
-    fun entitySelectMenu(
+    public fun entitySelectMenu(
         callbackAlwaysEphemeral: Boolean,
         types: List<EntitySelectMenu.SelectTarget>,
         builder: (EntitySelectMenu.Builder).() -> (Unit) = {},
@@ -266,24 +258,24 @@ class InteractivityManager {
             .build()
     }
 
-    class JDAButtonBuilder(internal var button: Button) {
+    public class JDAButtonBuilder(internal var button: Button) {
         // https://youtrack.jetbrains.com/issue/KT-6519
         @get:JvmSynthetic // Hide from Java callers
-        var emoji: Emoji
+        public var emoji: Emoji
             @Deprecated("", level = DeprecationLevel.ERROR) // Prevent Kotlin callers
             get() = throw UnsupportedOperationException()
             set(value) {
                 button = button.withEmoji(value)
             }
 
-        var disabled
+        public var disabled: Boolean
             get() = button.isDisabled
             set(value) {
                 this.button = button.withDisabled(value)
             }
     }
 
-    data class ButtonInteractionCallback(
+    internal data class ButtonInteractionCallback(
         /**
          * If true, the created context will always be ephemeral
          */
@@ -291,7 +283,7 @@ class InteractivityManager {
         val callback: suspend (ComponentContext) -> (Unit)
     )
 
-    data class SelectMenuInteractionCallback(
+    internal data class SelectMenuInteractionCallback(
         /**
          * If true, the created context will always be ephemeral
          */
@@ -299,7 +291,7 @@ class InteractivityManager {
         val callback: suspend (ComponentContext, List<String>) -> (Unit)
     )
 
-    data class SelectMenuEntityInteractionCallback(
+    internal data class SelectMenuEntityInteractionCallback(
         /**
          * If true, the created context will always be ephemeral
          */
@@ -307,7 +299,7 @@ class InteractivityManager {
         val callback: suspend (ComponentContext, List<IMentionable>) -> (Unit)
     )
 
-    data class ModalInteractionCallback(
+    internal data class ModalInteractionCallback(
         /**
          * If true, the created context will always be ephemeral
          */

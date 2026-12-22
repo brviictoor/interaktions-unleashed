@@ -1,41 +1,61 @@
 package net.perfectdreams.interaktions
 
-import net.dv8tion.jda.api.JDA
-import net.perfectdreams.interaktions.utils.UnicodeEmojiManager
-import net.perfectdreams.interaktions.locale.LanguageManager
-import net.perfectdreams.interaktions.listeners.InteractionsListener
-import net.perfectdreams.interaktions.listeners.MessageListener
-import net.perfectdreams.interaktions.modules.MessageModule
-import net.dv8tion.jda.api.requests.GatewayIntent
-import net.perfectdreams.interaktions.utils.config.InteraKTionsConfig
-import net.dv8tion.jda.api.JDABuilder
-import net.dv8tion.jda.api.events.Event
+import com.github.benmanes.caffeine.cache.Caffeine
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
-import com.github.benmanes.caffeine.cache.Caffeine
+import net.dv8tion.jda.api.JDA
+import net.dv8tion.jda.api.JDABuilder
 import net.dv8tion.jda.api.entities.Guild
+import net.dv8tion.jda.api.events.Event
 import net.dv8tion.jda.api.interactions.DiscordLocale
+import net.dv8tion.jda.api.requests.GatewayIntent
+import net.perfectdreams.interaktions.commands.MessageCommandDeclaration
+import net.perfectdreams.interaktions.commands.MessageCommandDeclarationWrapper
+import net.perfectdreams.interaktions.commands.SlashCommandDeclaration
+import net.perfectdreams.interaktions.commands.SlashCommandDeclarationWrapper
+import net.perfectdreams.interaktions.commands.UnleashedCommandManager
+import net.perfectdreams.interaktions.commands.UserCommandDeclaration
+import net.perfectdreams.interaktions.commands.UserCommandDeclarationWrapper
+import net.perfectdreams.interaktions.listeners.InteractionsListener
+import net.perfectdreams.interaktions.listeners.MessageListener
+import net.perfectdreams.interaktions.locale.LanguageManager
+import net.perfectdreams.interaktions.modules.MessageModule
+import net.perfectdreams.interaktions.utils.UnicodeEmojiManager
+import java.util.concurrent.ConcurrentHashMap
 
-class InteraKTions(
-    val config: InteraKTionsConfig,
-    val token: String,
-    val defaultLanguageId: String = "pt",
-    val languagesPath: String = "/languages/"
-) {
-    lateinit var jda: JDA
-    
-    val languageManager = LanguageManager(InteraKTions::class, config.languageManager.defaultLanguageId, config.languageManager.languagesPath).apply {
+/**
+ * Creates an [InteraKTions] instance configured by [block]
+ *
+ * ```kotlin
+ * val interaktions = InteraKTions {
+ *     token = System.getenv("DISCORD_TOKEN")
+ *     messageCommands { prefix = "!" }
+ * }
+ * ```
+ */
+public fun InteraKTions(block: InteraKTionsConfig.() -> Unit): InteraKTions = InteraKTions(InteraKTionsConfig().apply(block))
+
+public class InteraKTions(public val config: InteraKTionsConfig) {
+    public val languageManager: LanguageManager = LanguageManager(InteraKTions::class, config.languages.defaultLanguageId, config.languages.path).apply {
         loadLanguagesAndContexts()
     }
-    val interactivityManager = InteractivityManager()
-    val unicodeEmojiManager = UnicodeEmojiManager()
-    val interactionsListener = InteractionsListener(this)
-    val messageListener = MessageListener(this)
+    public val interactivityManager: InteractivityManager = InteractivityManager(this)
+
+    // Parent of every coroutine launched by the library, cancelled on shutdown
+    internal val scope = CoroutineScope(Dispatchers.Default + SupervisorJob() + CoroutineName("InteraKTions"))
+    internal val pendingJobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
+    internal val unicodeEmojiManager = UnicodeEmojiManager()
+    internal val commandManager = UnleashedCommandManager(this, languageManager)
+    internal val interactionsListener = InteractionsListener(this)
+    internal val messageListener = MessageListener(this)
+
+    // JDA created by connect(), the library only shuts down the instance it created
+    private var ownedJda: JDA? = null
 
     // Message events don't carry the user's locale, so the last locale seen in an interaction of each user is kept
     private val userLocales = Caffeine.newBuilder()
@@ -43,14 +63,68 @@ class InteraKTions(
         .build<Long, DiscordLocale>()
 
     /**
+     * The listeners to add to your own JDA or ShardManager when not using [connect]. Message commands also need the
+     * GUILD_MESSAGES, DIRECT_MESSAGES and MESSAGE_CONTENT intents, see [requiredIntents]
+     */
+    public val eventListeners: List<Any>
+        get() = if (config.messageCommands.enabled) listOf(interactionsListener, messageListener) else listOf(interactionsListener)
+
+    /**
+     * The gateway intents the enabled features need
+     */
+    public val requiredIntents: Set<GatewayIntent>
+        get() = if (config.messageCommands.enabled)
+            setOf(GatewayIntent.GUILD_MESSAGES, GatewayIntent.DIRECT_MESSAGES, GatewayIntent.MESSAGE_CONTENT)
+        else
+            emptySet()
+
+    /**
+     * Every registered slash command, in registration order
+     */
+    public val slashCommands: List<SlashCommandDeclaration> get() = commandManager.slashCommands.toList()
+    public val userCommands: List<UserCommandDeclaration> get() = commandManager.userCommands.toList()
+    public val messageCommands: List<MessageCommandDeclaration> get() = commandManager.messageCommands.toList()
+
+    /**
+     * Every path that runs a command on messages, without the prefix, such as "ping" and "echo loud"
+     */
+    public val legacyCommandPaths: Set<String> get() = commandManager.legacyCommandPathToDeclarations.keys.toSet()
+
+    /**
+     * Registers commands. Commands are sent to Discord when the bot connects, so register them before that
+     */
+    public fun register(vararg commands: SlashCommandDeclarationWrapper) {
+        commands.forEach { commandManager.register(it) }
+    }
+
+    public fun register(vararg commands: UserCommandDeclarationWrapper) {
+        commands.forEach { commandManager.register(it) }
+    }
+
+    public fun register(vararg commands: MessageCommandDeclarationWrapper) {
+        commands.forEach { commandManager.register(it) }
+    }
+
+    /**
+     * Registers message modules, they only run when message commands are enabled
+     */
+    public fun registerModule(vararg modules: MessageModule) {
+        messageListener.register(*modules)
+    }
+
+    public fun unregisterModule(module: MessageModule) {
+        messageListener.unregister(module)
+    }
+
+    /**
      * The locale of the user's Discord client in their last interaction, or null if they haven't used an interaction yet
      */
-    fun getLastKnownUserLocale(userId: Long): DiscordLocale? = userLocales.getIfPresent(userId)
+    public fun getLastKnownUserLocale(userId: Long): DiscordLocale? = userLocales.getIfPresent(userId)
 
     /**
      * Stores the user's locale, called on every interaction. Call it yourself to restore locales saved somewhere else
      */
-    fun rememberUserLocale(userId: Long, locale: DiscordLocale) {
+    public fun rememberUserLocale(userId: Long, locale: DiscordLocale) {
         if (locale != DiscordLocale.UNKNOWN)
             userLocales.put(userId, locale)
     }
@@ -58,43 +132,42 @@ class InteraKTions(
     /**
      * The best locale guess for messages: the user's last known locale, then the guild's locale
      */
-    fun getMessageLocale(userId: Long, guild: Guild?): DiscordLocale? = getLastKnownUserLocale(userId)
+    public fun getMessageLocale(userId: Long, guild: Guild?): DiscordLocale? = getLastKnownUserLocale(userId)
         ?: guild?.takeUnless { it.isDetached }?.locale
 
-    private val interactionsScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    val pendingMessages: MutableSet<Job> = ConcurrentHashMap.newKeySet()
-
     /**
-     * Launches a coroutine to handle [event], tracking it in [pendingMessages] until it completes
+     * Launches a coroutine to handle [event], tracking it until it completes
      */
-    fun launchMessageJob(event: Event, block: suspend CoroutineScope.() -> Unit): Job {
-        val job = interactionsScope.launch(CoroutineName("${event::class.simpleName} handler"), block = block)
-        pendingMessages.add(job)
-        job.invokeOnCompletion { pendingMessages.remove(job) }
+    internal fun launchMessageJob(event: Event, block: suspend CoroutineScope.() -> Unit): Job {
+        val job = scope.launch(CoroutineName("${event::class.simpleName} handler"), block = block)
+        pendingJobs.add(job)
+        job.invokeOnCompletion { pendingJobs.remove(job) }
         return job
     }
 
     /**
-     * Registers message modules, they only run when [InteraKTionsConfig.enableMessageCommands] is enabled
+     * Creates a JDA instance with [InteraKTionsConfig.token], connects and waits until it is ready.
+     * To use your own JDA or ShardManager, add [eventListeners] to it instead
      */
-    fun registerMessageModule(vararg modules: MessageModule) = messageListener.register(*modules)
+    public fun connect(): JDA {
+        check(ownedJda == null) { "InteraKTions is already connected!" }
+        val token = checkNotNull(config.token) { "Set the token in the InteraKTions config to use connect()" }
 
-    fun unregisterMessageModule(module: MessageModule) = messageListener.unregister(module)
+        // The listeners are registered before login, otherwise the ReadyEvent may be missed
+        val jda = JDABuilder.createLight(token, requiredIntents)
+            .apply(config.jdaBuilder)
+            .addEventListeners(*eventListeners.toTypedArray())
+            .build()
 
-    fun connect() {
-        check(!this::jda.isInitialized) { "InteraKTions is already connected!" }
+        ownedJda = jda
+        return jda.awaitReady()
+    }
 
-        // The listener is registered before login, otherwise the ReadyEvent may be missed
-        val builder = JDABuilder.createLight(config.token)
-            .addEventListeners(interactionsListener)
-
-        // MESSAGE_CONTENT is privileged, so it must also be enabled in the Discord Developer Portal
-        if (config.enableMessageCommands)
-            builder.enableIntents(GatewayIntent.GUILD_MESSAGES, GatewayIntent.DIRECT_MESSAGES, GatewayIntent.MESSAGE_CONTENT)
-                .addEventListeners(messageListener)
-
-        jda = builder.build()
-
-        jda.awaitReady()
+    /**
+     * Cancels every pending command, component and module job, and disconnects the JDA created by [connect]
+     */
+    public fun shutdown() {
+        ownedJda?.shutdown()
+        scope.cancel()
     }
 }

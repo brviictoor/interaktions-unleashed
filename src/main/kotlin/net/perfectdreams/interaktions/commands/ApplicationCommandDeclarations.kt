@@ -11,14 +11,15 @@ import net.perfectdreams.interaktions.locale.api.LocalizableText
 import net.perfectdreams.interaktions.commands.api.CommandMetadata
 import net.perfectdreams.interaktions.locale.api.localized
 
-sealed class ExecutableApplicationCommandDeclaration {
-    abstract val name: LocalizableText
-    abstract val uniqueId: UUID
-    abstract val integrationTypes: List<IntegrationType>
-    abstract val interactionContexts: List<InteractionContextType>
+public sealed class ExecutableApplicationCommandDeclaration {
+    public abstract val name: LocalizableText
+    public abstract val uniqueId: UUID
+    public abstract val integrationTypes: List<IntegrationType>
+    public abstract val interactionContexts: List<InteractionContextType>
+    public abstract val metadata: CommandMetadata
 }
 
-data class SlashCommandDeclaration(
+public data class SlashCommandDeclaration(
     override val name: LocalizableText,
     val description: LocalizableText,
     override val uniqueId: UUID,
@@ -32,9 +33,9 @@ data class SlashCommandDeclaration(
     val executor: SlashCommandExecutor?,
     val subcommands: List<SlashCommandDeclaration>,
     val subcommandGroups: List<SlashCommandGroupDeclaration>,
-    val metadata: CommandMetadata = CommandMetadata.EMPTY
+    override val metadata: CommandMetadata = CommandMetadata.EMPTY
 ) : ExecutableApplicationCommandDeclaration() {
-    constructor(
+    public constructor(
         name: String, 
         description: String, 
         uniqueId: UUID, 
@@ -66,7 +67,7 @@ data class SlashCommandDeclaration(
         metadata
     )
     
-    constructor(
+    public constructor(
         name: StringI18nData,
         description: StringI18nData,
         uniqueId: UUID, 
@@ -99,20 +100,20 @@ data class SlashCommandDeclaration(
     )
 }
 
-data class SlashCommandGroupDeclaration(
+public data class SlashCommandGroupDeclaration(
     val name: LocalizableText,
     val description: LocalizableText,
     val alternativeLegacyLabels: List<String>,
     val subcommands: List<SlashCommandDeclaration>
 ) {
-    constructor(
+    public constructor(
         name: String,
         description: String,
         alternativeLegacyLabels: List<String>,
         subcommands: List<SlashCommandDeclaration>
     ) : this(name.plain(), description.plain(), alternativeLegacyLabels, subcommands)
     
-    constructor(
+    public constructor(
         name: StringI18nData,
         description: StringI18nData,
         alternativeLegacyLabels: List<String>,
@@ -120,16 +121,16 @@ data class SlashCommandGroupDeclaration(
     ) : this(name.localized(), description.localized(), alternativeLegacyLabels, subcommands)
 }
 
-data class UserCommandDeclaration(
+public data class UserCommandDeclaration(
     override val name: LocalizableText,
     override val uniqueId: UUID,
     val defaultMemberPermissions: DefaultMemberPermissions?,
     override val integrationTypes: List<IntegrationType>,
     override val interactionContexts: List<InteractionContextType>,
     val executor: UserCommandExecutor?,
-    val metadata: CommandMetadata = CommandMetadata.EMPTY
+    override val metadata: CommandMetadata = CommandMetadata.EMPTY
 ) : ExecutableApplicationCommandDeclaration() {
-    constructor(
+    public constructor(
         name: String,
         uniqueId: UUID,
         defaultMemberPermissions: DefaultMemberPermissions?,
@@ -139,7 +140,7 @@ data class UserCommandDeclaration(
         metadata: CommandMetadata = CommandMetadata.EMPTY
     ) : this(name.plain(), uniqueId, defaultMemberPermissions, integrationTypes, interactionContexts, executor, metadata)
     
-    constructor(
+    public constructor(
         name: StringI18nData,
         uniqueId: UUID,
         defaultMemberPermissions: DefaultMemberPermissions?,
@@ -150,16 +151,16 @@ data class UserCommandDeclaration(
     ) : this(name.localized(), uniqueId, defaultMemberPermissions, integrationTypes, interactionContexts, executor, metadata)
 }
 
-data class MessageCommandDeclaration(
+public data class MessageCommandDeclaration(
     override val name: LocalizableText,
     override val uniqueId: UUID,
     val defaultMemberPermissions: DefaultMemberPermissions?,
     override val integrationTypes: List<IntegrationType>,
     override val interactionContexts: List<InteractionContextType>,
     val executor: MessageCommandExecutor?,
-    val metadata: CommandMetadata = CommandMetadata.EMPTY
+    override val metadata: CommandMetadata = CommandMetadata.EMPTY
 ) : ExecutableApplicationCommandDeclaration() {
-    constructor(
+    public constructor(
         name: String,
         uniqueId: UUID,
         defaultMemberPermissions: DefaultMemberPermissions?,
@@ -169,7 +170,7 @@ data class MessageCommandDeclaration(
         metadata: CommandMetadata = CommandMetadata.EMPTY
     ) : this(name.plain(), uniqueId, defaultMemberPermissions, integrationTypes, interactionContexts, executor, metadata)
     
-    constructor(
+    public constructor(
         name: StringI18nData,
         uniqueId: UUID,
         defaultMemberPermissions: DefaultMemberPermissions?,

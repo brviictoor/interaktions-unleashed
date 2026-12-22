@@ -6,9 +6,9 @@ import java.nio.file.Paths
 import java.nio.file.FileSystemNotFoundException
 import java.nio.file.FileSystems
 
-fun KClass<*>.getPathFromResources(path: String) = this.java.getPathFromResources(path)
+internal fun KClass<*>.getPathFromResources(path: String) = this.java.getPathFromResources(path)
 
-fun Class<*>.getPathFromResources(path: String): Path? {
+internal fun Class<*>.getPathFromResources(path: String): Path? {
     // https://stackoverflow.com/a/67839914/7271796
     val resource = this.getResource(path) ?: return null
     val uri = resource.toURI()

@@ -6,18 +6,18 @@ import dev.minn.jda.ktx.messages.InlineMessage
 import dev.minn.jda.ktx.coroutines.await
 import net.dv8tion.jda.api.entities.Message
 
-abstract class UnleashedHook {
-    class InteractionHook(val jdaHook: net.dv8tion.jda.api.interactions.InteractionHook) : UnleashedHook() {
-        suspend fun editOriginal(message: MessageEditData): Message {
+public abstract class UnleashedHook {
+    public class InteractionHook(public val jdaHook: net.dv8tion.jda.api.interactions.InteractionHook) : UnleashedHook() {
+        public suspend fun editOriginal(message: MessageEditData): Message {
             return jdaHook.editOriginal(message).await()
         }
 
-        suspend fun editOriginal(message: InlineMessage<MessageEditData>.() -> (Unit)): Message = editOriginal(
+        public suspend fun editOriginal(message: InlineMessage<MessageEditData>.() -> (Unit)): Message = editOriginal(
             MessageEdit {
                 message()
             }
         )
     }
 
-    class LegacyMessageHook : UnleashedHook()
+    public class LegacyMessageHook : UnleashedHook()
 }
