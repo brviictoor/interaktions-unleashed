@@ -51,7 +51,8 @@ public class LegacyMessageCommandContext(
     interaktions.getMessageLocale(event.author.idLong, event.guild) ?: DiscordLocale.ENGLISH_US,
     event.jda,
     UnleashedMentions(
-        event.message.mentions.users,
+        // The mention used as the prefix is not an argument, otherwise commands would pick the bot as their target
+        event.message.mentions.users.filter { it.idLong != event.jda.selfUser.idLong || isUserInArguments(args, it.idLong) },
         event.message.mentions.channels,
         event.message.mentions.customEmojis,
         event.message.mentions.roles
@@ -64,6 +65,8 @@ public class LegacyMessageCommandContext(
     public companion object {
         private val logger by HarmonyLoggerFactory.logger {}
         private val httpClient = HttpClient.newHttpClient()
+
+        internal fun isUserInArguments(args: List<String>, userId: Long) = args.any { "<@$userId>" in it || "<@!$userId>" in it }
     }
 
     override suspend fun deferChannelMessage(ephemeral: Boolean): UnleashedHook.LegacyMessageHook {

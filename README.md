@@ -19,7 +19,7 @@ repositories {
 }
 
 dependencies {
-    implementation("me.hechfx:interaktions-unleashed:2.0.1-SNAPSHOT")
+    implementation("me.hechfx:interaktions-unleashed:2.0.2-SNAPSHOT")
 }
 ```
 

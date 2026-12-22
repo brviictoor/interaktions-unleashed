@@ -35,6 +35,20 @@ internal class MessageListener(private val interaktions: InteraKTions) : Listene
         private val unavailableMessages: MutableSet<Long> = Collections.newSetFromMap(
             Caffeine.newBuilder().expireAfterWrite(15L, TimeUnit.MINUTES).build<Long, Boolean>().asMap()
         )
+
+        /**
+         * Removes the bot mention or the [prefix] from [content], or returns null if there is no command after them
+         */
+        internal fun removeCommandPrefix(content: String, prefix: String, selfId: String): String? {
+            // Mentions are checked first because Discord adds a space after them, even when the prefix itself is the mention
+            val mention = listOf("<@$selfId>", "<@!$selfId>").firstOrNull { content.startsWith(it) }
+
+            return when {
+                mention != null -> content.removePrefix(mention).trimStart()
+                prefix.isNotEmpty() && content.startsWith(prefix) -> content.removePrefix(prefix)
+                else -> null
+            }?.takeIf { it.isNotEmpty() }
+        }
     }
 
     // Kept sorted by priority, replaced as a whole on every change so the event handlers can iterate it without locking
@@ -142,22 +156,10 @@ internal class MessageListener(private val interaktions: InteraKTions) : Listene
         if (!event.channel.canTalk())
             return false
 
-        val rawArguments = event.message.contentRaw
-            .split(SPACE_PLUS_REGEX)
-            .toMutableList()
-
-        val selfId = event.jda.selfUser.id
-        val firstLabel = rawArguments.first()
-
-        when {
-            prefix.isNotEmpty() && firstLabel.startsWith(prefix) -> rawArguments[0] = firstLabel.removePrefix(prefix)
-            firstLabel == "<@$selfId>" || firstLabel == "<@!$selfId>" -> {
-                rawArguments.removeAt(0)
-                if (rawArguments.isEmpty())
-                    return false
-            }
-            else -> return false
-        }
+        val rawArguments = removeCommandPrefix(event.message.contentRaw, prefix, event.jda.selfUser.id)
+            ?.split(SPACE_PLUS_REGEX)
+            ?.toMutableList()
+            ?: return false
 
         // Splits "+eval\ncode" into "eval" and "\ncode"
         if (rawArguments[0].contains("\n")) {
