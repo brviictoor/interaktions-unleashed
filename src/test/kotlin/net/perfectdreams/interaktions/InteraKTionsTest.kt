@@ -6,6 +6,7 @@ import net.perfectdreams.interaktions.modules.MessageModule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -53,6 +54,31 @@ class InteraKTionsTest {
         interaktions.rememberUserLocale(1L, DiscordLocale.PORTUGUESE_BRAZILIAN)
         assertEquals(DiscordLocale.PORTUGUESE_BRAZILIAN, interaktions.getMessageLocale(1L, null))
         interaktions.shutdown()
+    }
+
+    @Test
+    fun `global registration follows guildIds unless set`() {
+        val commands = InteraKTionsConfig().commands
+        assertTrue(commands.registersGlobally)
+
+        commands.guildIds = setOf(1L)
+        assertFalse(commands.registersGlobally)
+
+        commands.registerGlobally = true
+        assertTrue(commands.registersGlobally)
+    }
+
+    @Test
+    fun `runtime guild changes keep global registration as it was`() {
+        val global = InteraKTionsConfig().commands
+        global.addGuildId(1L)
+        assertEquals(setOf(1L), global.guildIds)
+        assertTrue(global.registersGlobally)
+
+        val guildOnly = InteraKTionsConfig().commands.apply { guildIds = setOf(1L) }
+        guildOnly.removeGuildId(1L)
+        assertEquals(emptySet(), guildOnly.guildIds)
+        assertFalse(guildOnly.registersGlobally)
     }
 
     @Test

@@ -19,7 +19,7 @@ repositories {
 }
 
 dependencies {
-    implementation("me.hechfx:interaktions-unleashed:2.0.0-SNAPSHOT")
+    implementation("me.hechfx:interaktions-unleashed:2.0.1-SNAPSHOT")
 }
 ```
 
@@ -35,7 +35,8 @@ fun main() {
         token = System.getenv("DISCORD_TOKEN")
 
         commands {
-            guildIds = setOf(123456789012345678) // empty registers the commands globally
+            guildIds = setOf(123456789012345678)
+            registerGlobally = true
         }
 
         messageCommands {
@@ -52,12 +53,33 @@ The settings can also come from a HOCON file, see [HOCON configuration](#hocon-c
 
 Commands are synced with Discord on startup. A command that exists on Discord but isn't registered in the bot is deleted when someone uses it (`commands { deleteUnknownCommands = false }` turns this off).
 
+### Where commands are registered
+
+| `guildIds` | `registerGlobally` | Commands are registered |
+|---|---|---|
+| empty | not set | globally |
+| filled | not set | in those guilds |
+| filled | `true` | globally and in those guilds |
+| empty | `false` | only in guilds added with `registerInGuild` |
+
+Global commands already work in every server that adds the bot. Discord shows a command twice in guilds that have it registered both globally and in the guild.
+
+To register in new guilds while the bot is running:
+
+```kotlin
+jda.listener<GuildJoinEvent> { event ->
+    interaktions.registerInGuild(event.guild)
+}
+```
+
+`registerInGuild` only keeps the guild in memory. Save the ID and include it in `guildIds` on startup to keep its commands synced after a restart. `unregisterFromGuild` deletes the bot's commands from a guild.
+
 ### Configuration
 
 | Block | Settings |
 |---|---|
 | `languages { }` | `defaultLanguageId` (`"en"`), `path` (`"/languages/"`) |
-| `commands { }` | `guildIds`, `deleteUnknownCommands` |
+| `commands { }` | `guildIds`, `registerGlobally`, `deleteUnknownCommands` |
 | `messageCommands { }` | `enabled`, `prefix`, `prefix { event -> }` for per guild prefixes, `language { event -> }` |
 | `messages { }` | `error`, `expiredInteraction`, `missingBotPermissions`, `unknownCommand`, `subcommandRequired`, `wrongUser` |
 | `jda { }` | Changes to the `JDABuilder` used by `connect()`, such as intents and cache flags |
@@ -88,8 +110,9 @@ languages {
 }
 
 commands {
-    # Empty registers the commands globally
     guild-ids = []
+    # Registers globally in addition to guild-ids. Defaults to true if guild-ids is empty, false otherwise
+    register-globally = true
     delete-unknown-commands = true
 }
 

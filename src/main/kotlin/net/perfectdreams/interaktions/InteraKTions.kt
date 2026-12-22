@@ -1,6 +1,7 @@
 package net.perfectdreams.interaktions
 
 import com.github.benmanes.caffeine.cache.Caffeine
+import dev.minn.jda.ktx.coroutines.await
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +104,26 @@ public class InteraKTions(public val config: InteraKTionsConfig) {
 
     public fun register(vararg commands: MessageCommandDeclarationWrapper) {
         commands.forEach { commandManager.register(it) }
+    }
+
+    /**
+     * Adds [guild] to the guilds the commands are registered in and sends the commands to it.
+     *
+     * The guild is only kept in memory. To keep its commands synced after a restart, save the ID and include it in
+     * [InteraKTionsConfig.CommandsConfig.guildIds] on startup
+     */
+    public suspend fun registerInGuild(guild: Guild) {
+        config.commands.addGuildId(guild.idLong)
+        interactionsListener.syncGuildCommands(guild)
+    }
+
+    /**
+     * Removes [guild] from the guilds the commands are registered in and deletes the bot's commands from it.
+     * Global commands are not affected
+     */
+    public suspend fun unregisterFromGuild(guild: Guild) {
+        config.commands.removeGuildId(guild.idLong)
+        guild.updateCommands().await()
     }
 
     /**

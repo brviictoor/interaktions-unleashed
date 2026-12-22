@@ -2,7 +2,9 @@ package net.perfectdreams.interaktions.listeners
 
 import dev.minn.jda.ktx.coroutines.await
 import dev.minn.jda.ktx.interactions.commands.updateCommands
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import net.dv8tion.jda.api.events.guild.GuildJoinEvent
 import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent
 import net.dv8tion.jda.api.events.interaction.command.CommandAutoCompleteInteractionEvent
 import net.dv8tion.jda.api.events.interaction.command.GenericCommandInteractionEvent
@@ -51,39 +53,54 @@ internal class InteractionsListener(private val interaktions: InteraKTions) : Li
     private val manager get() = interaktions.commandManager
     private val messages get() = interaktions.config.messages
     private val guildIds get() = interaktions.config.commands.guildIds
-    private val registersGlobally get() = guildIds.isEmpty()
+    private val registersGlobally get() = interaktions.config.commands.registersGlobally
 
     // Global commands are shared by every shard, so they are synced only once
     private val hasSyncedGlobalCommands = AtomicBoolean(false)
 
     override fun onReady(event: ReadyEvent) {
         interaktions.scope.launch {
-            try {
-                if (registersGlobally) {
-                    if (hasSyncedGlobalCommands.compareAndSet(false, true))
-                        syncGlobalCommands(event.jda)
-                } else {
-                    // Each shard only sees its own guilds
-                    event.jda.guilds.filter { it.idLong in guildIds }
-                        .forEach { syncGuildCommands(it) }
-                }
-            } catch (e: Exception) {
-                logger.warn(e) { "Something went wrong while syncing the application commands!" }
-            }
+            if (registersGlobally && hasSyncedGlobalCommands.compareAndSet(false, true))
+                logSyncFailure("globally") { syncGlobalCommands(event.jda) }
+
+            // Each shard only sees its own guilds
+            event.jda.guilds.filter { it.idLong in guildIds }
+                .forEach { guild -> logSyncFailure("on guild ${guild.idLong}") { syncGuildCommands(guild) } }
+        }
+    }
+
+    // Covers guilds that were already in guildIds before adding the bot
+    override fun onGuildJoin(event: GuildJoinEvent) {
+        if (event.guild.idLong !in guildIds)
+            return
+
+        interaktions.scope.launch {
+            logSyncFailure("on guild ${event.guild.idLong}") { syncGuildCommands(event.guild) }
+        }
+    }
+
+    // A failure in one scope must not stop the others from syncing
+    private suspend fun logSyncFailure(scope: String, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.warn(e) { "Something went wrong while syncing the application commands $scope!" }
         }
     }
 
     // Bulk overwrites replace every command of the scope, so commands removed from the bot are deleted and changed ones are updated
-    private fun syncGlobalCommands(jda: JDA) = updateCommands(0) { commands ->
+    private suspend fun syncGlobalCommands(jda: JDA) = updateCommands("globally") { commands ->
         jda.updateCommands {
             addCommands(*commands.toTypedArray())
-        }.complete()
+        }.await()
     }
 
-    private fun syncGuildCommands(guild: Guild) = updateCommands(guild.idLong) { commands ->
+    internal suspend fun syncGuildCommands(guild: Guild) = updateCommands("on guild ${guild.idLong}") { commands ->
         guild.updateCommands {
             addCommands(*commands.toTypedArray())
-        }.complete()
+        }.await()
     }
 
     override fun onGenericInteractionCreate(event: GenericInteractionCreateEvent) {
@@ -378,15 +395,14 @@ internal class InteractionsListener(private val interaktions: InteraKTions) : Li
         }
     }
 
-    private fun updateCommands(guildId: Long, action: (List<CommandData>) -> (List<Command>)): List<Command> {
-        logger.info { "Updating application commands on guild $guildId..." }
+    private suspend fun updateCommands(scope: String, action: suspend (List<CommandData>) -> List<Command>) {
+        logger.info { "Updating application commands $scope..." }
 
         val applicationCommands = manager.slashCommands.map { manager.convertDeclarationToJDA(it) } +
                 manager.userCommands.map { manager.convertDeclarationToJDA(it) } +
                 manager.messageCommands.map { manager.convertDeclarationToJDA(it) }
 
         val registeredCommands = action.invoke(applicationCommands)
-        logger.info { "Successfully registered ${registeredCommands.size} application commands on guild $guildId!" }
-        return registeredCommands
+        logger.info { "Successfully registered ${registeredCommands.size} application commands $scope!" }
     }
 }

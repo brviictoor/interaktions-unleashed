@@ -24,7 +24,7 @@ public class InteraKTionsConfig {
          * ```hocon
          * token = ${?DISCORD_TOKEN}
          * languages { default-language-id = "en", path = "/languages/" }
-         * commands { guild-ids = [123456789012345678], delete-unknown-commands = true }
+         * commands { guild-ids = [123456789012345678], register-globally = true, delete-unknown-commands = true }
          * message-commands { enabled = true, prefix = "!" }
          * messages {
          *     error = "Something went wrong!"
@@ -80,9 +80,38 @@ public class InteraKTionsConfig {
     @InteraKTionsUnleashedDsl
     public class CommandsConfig {
         /**
-         * Guilds the commands are registered in. Empty registers them globally, which can take a while to show up
+         * Guilds the commands are registered in. To change them while the bot is running, use [InteraKTions.registerInGuild]
+         * and [InteraKTions.unregisterFromGuild]
          */
+        @Volatile
         public var guildIds: Set<Long> = emptySet()
+
+        /**
+         * Registers the commands globally, in addition to [guildIds]. Null registers them globally only if [guildIds] is empty.
+         *
+         * Discord shows a command twice in guilds that have it registered both globally and in the guild
+         */
+        @Volatile
+        public var registerGlobally: Boolean? = null
+
+        internal val registersGlobally get() = registerGlobally ?: guildIds.isEmpty()
+
+        @Synchronized
+        internal fun addGuildId(guildId: Long) {
+            pinGlobalRegistration()
+            guildIds = guildIds + guildId
+        }
+
+        @Synchronized
+        internal fun removeGuildId(guildId: Long) {
+            pinGlobalRegistration()
+            guildIds = guildIds - guildId
+        }
+
+        // Adding the first guild or removing the last one at runtime must not switch global registration on or off
+        private fun pinGlobalRegistration() {
+            registerGlobally = registersGlobally
+        }
 
         /**
          * Cleans up commands registered on Discord that the bot doesn't know when someone uses them, such as leftovers of older versions.

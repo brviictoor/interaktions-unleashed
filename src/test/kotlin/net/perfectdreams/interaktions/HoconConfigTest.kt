@@ -12,7 +12,7 @@ class HoconConfigTest {
             """
             token = "abc"
             languages { default-language-id = "pt", path = "/i18n/" }
-            commands { guild-ids = [1, 2], delete-unknown-commands = false }
+            commands { guild-ids = [1, 2], register-globally = true, delete-unknown-commands = false }
             message-commands { enabled = false, prefix = "?" }
             messages {
                 error = "Oops"
@@ -26,6 +26,7 @@ class HoconConfigTest {
         assertEquals("pt", config.languages.defaultLanguageId)
         assertEquals("/i18n/", config.languages.path)
         assertEquals(setOf(1L, 2L), config.commands.guildIds)
+        assertEquals(true, config.commands.registerGlobally)
         assertFalse(config.commands.deleteUnknownCommands)
         assertFalse(config.messageCommands.enabled)
         assertEquals("?", config.messageCommands.prefix)
@@ -45,6 +46,7 @@ class HoconConfigTest {
         assertNull(config.token)
         assertEquals("en", config.languages.defaultLanguageId)
         assertEquals(emptySet(), config.commands.guildIds)
+        assertNull(config.commands.registerGlobally)
         assertEquals("+", config.messageCommands.prefix)
     }
 

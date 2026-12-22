@@ -19,7 +19,11 @@ internal data class HoconConfig(
     data class Languages(val defaultLanguageId: String? = null, val path: String? = null)
 
     @Serializable
-    data class Commands(val guildIds: Set<Long>? = null, val deleteUnknownCommands: Boolean? = null)
+    data class Commands(
+        val guildIds: Set<Long>? = null,
+        val registerGlobally: Boolean? = null,
+        val deleteUnknownCommands: Boolean? = null
+    )
 
     @Serializable
     data class MessageCommands(val enabled: Boolean? = null, val prefix: String? = null)
@@ -41,6 +45,7 @@ internal data class HoconConfig(
         languages.path?.let { config.languages.path = it }
 
         commands.guildIds?.let { config.commands.guildIds = it }
+        commands.registerGlobally?.let { config.commands.registerGlobally = it }
         commands.deleteUnknownCommands?.let { config.commands.deleteUnknownCommands = it }
 
         messageCommands.enabled?.let { config.messageCommands.enabled = it }
